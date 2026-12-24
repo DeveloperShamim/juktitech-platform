@@ -27,14 +27,10 @@ class HomeText
     {
         return [
             'Hero (top of the page)' => [
-                'hero.eyebrow' => ['Small line above the headline', 'Web & software development agency in Bangladesh', 'line'],
-                'hero.headline' => ['Headline', 'Launch Your Online Store in Just *Days, Not Months*', 'line'],
-                'hero.text' => ['Paragraph', 'From ready-to-launch e-commerce platforms to custom business software, Jukti Tech designs, builds and supports the technology your business runs on.', 'text'],
-                'hero.stat1_number' => ['Stat 1 number', '2', 'number'],
-                'hero.stat1_label' => ['Stat 1 label', 'ready-made store platforms', 'line'],
-                'hero.stat2_number' => ['Stat 2 number', '2', 'number'],
-                'hero.stat2_label' => ['Stat 2 label', 'client brands live', 'line'],
-                'hero.stat3_label' => ['Stat 3 label (with globe icon)', 'Bangla & English', 'line'],
+                'hero.eyebrow' => ['Small line above the headline', 'Ready-made online stores for Bangladesh', 'line'],
+                'hero.headline' => ['Headline', 'Launch your online store in *days, not months*', 'line'],
+                'hero.text' => ['Paragraph', 'Pick a ready-made store. We put it on your domain with bKash, Nagad and courier set up, and you start taking orders. One price, no monthly fee.', 'text'],
+                'hero.chips' => ['Promise tags under the buttons', '0% sales commission, You own the code, bKash & Nagad ready, Bangla + English', 'list'],
             ],
             'Tools strip' => [
                 'stack.title' => ['Title above the logos', 'Built with proven tools and local integrations', 'line'],
@@ -65,10 +61,10 @@ class HomeText
                 'process.step4_text' => ['Step 4 text', 'We test everything, go live on your domain, hand over the admin and stay available for support.', 'text'],
                 'process.step4_gets' => ['Step 4 "You get" tags', 'Live website, Admin training', 'list'],
             ],
-            'Ready-made products' => [
-                'products.eyebrow' => ['Small label', 'Ready-made products', 'line'],
-                'products.title' => ['Heading', 'Launch in days, *not months*', 'line'],
-                'products.text' => ['Text under the heading', 'Proven products you can install on your own hosting and customize as your business grows.', 'text'],
+            'Pick your store (ready-made stores)' => [
+                'products.eyebrow' => ['Small label', 'Pick your store', 'line'],
+                'products.title' => ['Heading', 'Start from a store that *already sells*', 'line'],
+                'products.text' => ['Text under the heading', 'Each store is live as a demo. Try it, pick a package, and we set it up on your domain.', 'text'],
             ],
             'Why Jukti Tech' => [
                 'why.eyebrow' => ['Small label', 'Why Jukti Tech', 'line'],

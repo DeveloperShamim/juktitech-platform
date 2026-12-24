@@ -6,86 +6,119 @@
     $rich = fn (string $key) => HomeText::rich($key);
 @endphp
 <x-layouts.site>
-    {{-- 1. Hero --}}
+    {{-- 1. Hero: sells the ready-made stores. The preview switches between the featured stores. --}}
+    @php
+        $heroStores = array_values(array_filter($products, fn ($p) => ! empty($p['image']) && empty($p['sample'])));
+        $whatsappDigits = preg_replace('/\D/', '', (string) (\App\Models\Setting::get('contact.whatsapp') ?: config('site.contact.whatsapp')));
+    @endphp
     <section class="-mt-[5.25rem]">
         <div class="hero-light relative overflow-hidden rounded-b-[2rem] pt-[5.25rem] sm:rounded-b-[2.5rem]">
             <div class="hero-rays pointer-events-none absolute -inset-24" aria-hidden="true"></div>
             <div class="bg-lines-soft absolute inset-0" aria-hidden="true"></div>
-            <img src="{{ asset('images/brand/tj-icon-3d.jpg') }}" alt="" aria-hidden="true"
-                 class="hero-3d-mark pointer-events-none absolute -right-28 top-32 hidden size-[21rem] object-contain lg:block xl:-right-24 xl:top-28 xl:size-[24rem] 2xl:-right-16 2xl:size-[27rem]">
 
-            <div class="container-site relative z-10 pt-16 text-center sm:pt-24 lg:pt-28">
-                <p class="eyebrow shadow-sm ring-1 ring-line" data-reveal>{{ $text('hero.eyebrow') }}</p>
+            <div class="container-site relative z-10 grid items-center gap-10 pt-10 pb-14 sm:pt-16 sm:pb-20 lg:grid-cols-[1fr_1.08fr] lg:gap-12 lg:pt-20 lg:pb-24">
+                <div class="text-center lg:text-left">
+                    <p class="eyebrow shadow-sm ring-1 ring-line" data-reveal>
+                        <span class="size-2 rounded-full bg-emerald-500" aria-hidden="true"></span>{{ $text('hero.eyebrow') }}
+                    </p>
 
-                <h1 class="display-xl mx-auto mt-7 max-w-5xl" data-reveal data-reveal-delay="80">
-                    {{ $rich('hero.headline') }}
-                </h1>
+                    <h1 class="display-xl mt-6 lg:!text-[3.75rem] xl:!text-[4.1rem]" data-reveal data-reveal-delay="80">
+                        {{ $rich('hero.headline') }}
+                    </h1>
 
-                <p class="mx-auto mt-7 max-w-2xl text-lg leading-relaxed text-muted sm:text-xl" data-reveal data-reveal-delay="160">
-                    {{ $text('hero.text') }}
-                </p>
+                    <p class="mx-auto mt-6 max-w-xl text-lg leading-relaxed text-muted sm:text-xl lg:mx-0" data-reveal data-reveal-delay="160">
+                        {{ $text('hero.text') }}
+                    </p>
 
-                <div class="mt-10 flex flex-col items-center justify-center gap-3 sm:flex-row" data-reveal data-reveal-delay="240">
-                    <x-ui.button :href="lroute('contact')" size="lg" icon="arrow-up-right">{{ __('Let\'s Talk') }}</x-ui.button>
-                    <x-ui.button href="#work" variant="secondary" size="lg">{{ __('See our work') }}</x-ui.button>
+                    <div class="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row lg:justify-start" data-reveal data-reveal-delay="240">
+                        <x-ui.button href="#stores" size="lg" icon="arrow-right">{{ __('Pick your store') }}</x-ui.button>
+                        @if ($whatsappDigits)
+                            <x-ui.button href="https://wa.me/{{ $whatsappDigits }}" variant="secondary" size="lg" icon-left="message" external>{{ __('Talk on WhatsApp') }}</x-ui.button>
+                        @else
+                            <x-ui.button :href="lroute('contact')" variant="secondary" size="lg">{{ __('Let\'s Talk') }}</x-ui.button>
+                        @endif
+                    </div>
+
+                    <ul class="mt-8 flex flex-wrap justify-center gap-2.5 lg:justify-start" data-reveal data-reveal-delay="320">
+                        @foreach (\App\Support\HomeText::list('hero.chips') as $chip)
+                            <li class="inline-flex items-center gap-2 rounded-xl bg-white px-3.5 py-2 text-sm font-medium text-navy-900 ring-1 ring-line/80">
+                                <x-ui.icon name="check" class="size-4 text-brand-600" />{{ $chip }}
+                            </li>
+                        @endforeach
+                    </ul>
                 </div>
 
-                <ul class="mx-auto mt-12 flex max-w-3xl flex-wrap items-center justify-center gap-x-8 gap-y-4 text-sm text-muted" data-reveal data-reveal-delay="320">
-                    <li class="flex items-center gap-2.5">
-                        <span class="text-2xl font-semibold text-navy-900" @if (is_numeric($text('hero.stat1_number'))) data-count="{{ $text('hero.stat1_number') }}" @endif>{{ $text('hero.stat1_number') }}</span> {{ $text('hero.stat1_label') }}
-                    </li>
-                    <li class="hidden h-5 w-px bg-line sm:block" aria-hidden="true"></li>
-                    <li class="flex items-center gap-2.5">
-                        <span class="text-2xl font-semibold text-navy-900" @if (is_numeric($text('hero.stat2_number'))) data-count="{{ $text('hero.stat2_number') }}" @endif>{{ $text('hero.stat2_number') }}</span> {{ $text('hero.stat2_label') }}
-                    </li>
-                    <li class="hidden h-5 w-px bg-line sm:block" aria-hidden="true"></li>
-                    <li class="flex items-center gap-2.5">
-                        <x-ui.icon name="globe" class="size-5 text-brand-500" /> {{ $text('hero.stat3_label') }}
-                    </li>
-                </ul>
-            </div>
-
-            {{-- Project strip: uniform portfolio cards with lavender preview stage and clean footer --}}
-            <div class="relative mt-14 pb-8 sm:mt-16 sm:pb-12" data-reveal="fade" data-reveal-delay="400" data-scroll-scrub>
-                <div class="marquee pt-4 pb-10" style="--marquee-duration: 60s">
-                    @foreach ([0, 1] as $copy)
-                        <div class="marquee-track !gap-5 pr-5" @if ($copy) aria-hidden="true" @endif>
-                            @foreach ([...$showcase, ...$showcase] as $project)
-                                @php($tile = $project['image_small'] ?? $project['image'])
-                                <a href="{{ $project['url'] }}" target="_blank" rel="noopener" @if ($copy) tabindex="-1" @endif
-                                   class="showcase-tile group"
-                                   style="--tile: {{ $project['color'] ?? '#eeebff' }}">
-                                    <span class="relative flex aspect-[16/10] w-full items-center justify-center overflow-hidden bg-brand-50/75 p-4 sm:p-5"
-                                          style="background: radial-gradient(120% 90% at 50% 0%, rgb(109 91 255 / 0.08), transparent 70%), var(--tile);">
-                                        @if ($tile && is_file(public_path($tile)))
-                                            <img src="{{ asset($tile) }}" alt="" loading="lazy" decoding="async"
-                                                 class="max-h-full w-full rounded-xl object-contain drop-shadow-[0_12px_20px_rgb(13_13_20/0.12)] transition duration-700 ease-out group-hover:scale-[1.03]">
-                                        @else
-                                            <x-site.work-visual :project="$project" small class="w-full" />
-                                        @endif
-                                    </span>
-                                    <span class="flex items-center gap-3 border-t border-brand-100 bg-white px-4 py-3.5 sm:px-5 sm:py-4">
-                                        <span class="inline-flex size-9 shrink-0 items-center justify-center rounded-xl bg-brand-600 text-xs font-bold text-white shadow-sm transition duration-300 group-hover:bg-brand-700">
-                                            {{ mb_substr($project['name'], 0, 1) }}
-                                        </span>
-                                        <span class="min-w-0 flex-1 text-left leading-tight">
-                                            <span class="block truncate text-sm font-semibold text-navy-900">{{ $project['name'] }}</span>
-                                            <span class="mt-0.5 block truncate text-xs text-muted">{{ __($project['sector']) }}</span>
-                                        </span>
-                                        <span class="inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-brand-50 text-brand-700 ring-1 ring-brand-200 transition duration-300 group-hover:bg-brand-600 group-hover:text-white group-hover:ring-brand-600">
-                                            <x-ui.icon name="arrow-up-right" class="arrow-nudge size-4" />
-                                        </span>
-                                    </span>
-                                </a>
-                            @endforeach
+                @if (count($heroStores))
+                    <div class="relative" x-data="{ store: 0 }" data-reveal="fade" data-reveal-delay="200">
+                        <div class="rounded-[2rem] bg-[radial-gradient(90%_80%_at_50%_30%,#e3deff_0%,#f1eeff_60%,transparent_100%)] p-3 pt-5 sm:p-6">
+                            @if (count($heroStores) > 1)
+                                <div role="tablist" aria-label="{{ __('Preview a store') }}" class="mx-auto flex w-fit max-w-full gap-1 overflow-x-auto rounded-full bg-white p-1 shadow-card no-scrollbar">
+                                    @foreach ($heroStores as $i => $store)
+                                        <button type="button" role="tab" @click="store = {{ $i }}" :aria-selected="(store === {{ $i }}).toString()"
+                                                class="shrink-0 rounded-full px-4 py-2 text-sm font-semibold transition"
+                                                :class="store === {{ $i }} ? 'bg-brand-600 text-white shadow-sm' : 'text-muted hover:text-navy-900'">
+                                            {{ $store['name'] }}
+                                        </button>
+                                    @endforeach
+                                </div>
+                            @endif
+                            <div class="mt-4 overflow-hidden rounded-[1.25rem] bg-white p-2 shadow-hero ring-1 ring-line/70">
+                                @foreach ($heroStores as $i => $store)
+                                    <a href="{{ lroute('products.show', $store['slug']) }}" x-show="store === {{ $i }}" @if ($i) x-cloak @endif class="block" role="tabpanel">
+                                        <img src="{{ asset($store['image']) }}" alt="{{ __(':name screenshot', ['name' => $store['name']]) }}" width="1600" height="1000"
+                                             @if ($i) loading="lazy" @else fetchpriority="high" @endif decoding="async" class="block h-auto w-full rounded-[0.9rem]">
+                                    </a>
+                                @endforeach
+                            </div>
                         </div>
-                    @endforeach
-                </div>
+                        @foreach ($heroStores as $i => $store)
+                            @if ($store['starting_price'])
+                                <div x-show="store === {{ $i }}" @if ($i) x-cloak @endif
+                                     class="absolute -bottom-4 left-3 rounded-2xl bg-white px-4 py-3 shadow-lift ring-1 ring-line/70 sm:-left-4 sm:bottom-8 sm:px-5 sm:py-4">
+                                    <p class="text-[0.6875rem] font-semibold tracking-wide text-muted uppercase">{{ $store['name'] }}</p>
+                                    <p class="mt-0.5 text-xl font-bold tracking-tight text-navy-900 sm:text-2xl">{{ __('from') }} ৳{{ number_format($store['starting_price']) }}</p>
+                                    <p class="text-xs text-muted sm:text-sm">{{ __('Live in 3–5 days · one-time') }}</p>
+                                </div>
+                            @endif
+                        @endforeach
+                    </div>
+                @endif
             </div>
         </div>
     </section>
 
-    {{-- 2. Stack and integrations marquee --}}
+    {{-- 2. Pick your store: the ready-made stores, right under the hero. --}}
+    @if (count($products))
+        <section id="stores" class="section scroll-mt-24">
+            <div class="container-site">
+                <div class="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
+                    <div class="max-w-3xl" data-reveal>
+                        <p class="eyebrow">{{ $text('products.eyebrow') }}</p>
+                        <h2 class="display-lg mt-5">{{ $rich('products.title') }}</h2>
+                        <p class="mt-5 max-w-xl text-lg text-muted">{{ $text('products.text') }}</p>
+                    </div>
+                    <x-ui.button :href="lroute('pricing')" variant="secondary" icon="arrow-right" class="shrink-0 self-start lg:self-auto" data-reveal>{{ __('Compare packages') }}</x-ui.button>
+                </div>
+                <div class="mt-8 grid gap-5 sm:mt-14 md:grid-cols-2 lg:grid-cols-3">
+                    @foreach (array_values($products) as $i => $product)
+                        <div class="h-full" data-reveal data-reveal-delay="{{ ($i % 3) * 90 }}"><x-site.store-card :product="$product" /></div>
+                    @endforeach
+                    <div @class(['h-full', 'md:col-span-2 lg:col-span-1' => count($products) % 2 === 0, 'lg:col-span-2' => count($products) % 3 === 1]) data-reveal data-reveal-delay="180">
+                        <article class="flex h-full flex-col justify-between gap-8 overflow-hidden rounded-card bg-navy-900 p-7 text-white sm:p-8">
+                            <div>
+                                <span class="inline-flex size-12 items-center justify-center rounded-2xl bg-white/10"><x-ui.icon name="plus" class="size-6 text-white" /></span>
+                                <h3 class="mt-6 text-2xl text-white">{{ __('Need a different kind of store?') }}</h3>
+                                <p class="mt-3 text-[0.9375rem] leading-relaxed text-white/75">{{ __('Fashion, pharmacy, furniture or something else: we adapt a ready-made store to your products, or build one from scratch.') }}</p>
+                            </div>
+                            <div><x-ui.button :href="lroute('contact')" variant="light" icon="arrow-up-right">{{ __('Tell us what you sell') }}</x-ui.button></div>
+                        </article>
+                    </div>
+                </div>
+            </div>
+        </section>
+    @endif
+
+    {{-- 3. Stack and integrations marquee --}}
     <section class="pt-16 sm:pt-20">
         <div class="container-site text-center">
             <p class="text-sm font-medium tracking-wide text-muted uppercase" data-reveal>{{ $text('stack.title') }}</p>
@@ -271,42 +304,6 @@
             </div>
         </div>
     </section>
-
-    {{-- 6. Ready-made products --}}
-    @if (count($products))
-        <section class="section">
-            <div class="container-site">
-                <div class="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
-                    <div class="max-w-3xl" data-reveal>
-                        <p class="eyebrow">{{ $text('products.eyebrow') }}</p>
-                        <h2 class="display-lg mt-5">{{ $rich('products.title') }}</h2>
-                        <p class="mt-5 max-w-xl text-lg text-muted">{{ $text('products.text') }}</p>
-                    </div>
-                    <x-ui.button :href="lroute('products.index')" variant="secondary" icon="arrow-right" class="shrink-0 self-start lg:self-auto" data-reveal>{{ __('All products') }}</x-ui.button>
-                </div>
-                <div class="mt-8 grid auto-rows-fr gap-5 sm:mt-14 md:grid-cols-2 lg:grid-cols-3">
-                    @foreach (array_values($products) as $i => $product)
-                        <div class="h-full" data-reveal data-reveal-delay="{{ ($i % 3) * 90 }}"><x-site.product-card :product="$product" /></div>
-                    @endforeach
-                    @if (count($products) % 3 !== 0)
-                        {{-- Fills the empty grid slot with a path for buyers who need a different kind of store. --}}
-                        <div @class(['h-full', 'md:col-span-2 lg:col-span-1' => count($products) % 2 === 0, 'lg:col-span-2' => count($products) % 3 === 1]) data-reveal data-reveal-delay="180">
-                            <article class="card flex h-full flex-col justify-between gap-8 overflow-hidden bg-gradient-to-br from-brand-600 to-brand-700 p-7 text-white sm:p-8">
-                                <div>
-                                    <span class="inline-flex size-12 items-center justify-center rounded-2xl bg-white/15"><x-ui.icon name="cart" class="size-6 text-white" /></span>
-                                    <h3 class="mt-6 text-2xl text-white">{{ __('Need a different kind of store?') }}</h3>
-                                    <p class="mt-3 text-[0.9375rem] leading-relaxed text-white/80">{{ __('Fashion, pharmacy, furniture or something else: we adapt a ready-made store to your products, or build one from scratch.') }}</p>
-                                </div>
-                                <div class="flex flex-wrap gap-2.5">
-                                    <x-ui.button :href="lroute('contact')" variant="light" icon="arrow-up-right">{{ __('Tell us what you sell') }}</x-ui.button>
-                                </div>
-                            </article>
-                        </div>
-                    @endif
-                </div>
-            </div>
-        </section>
-    @endif
 
     {{-- 7. Why us (bento) --}}
     <section @class(['section', 'pt-0' => count($products)])>

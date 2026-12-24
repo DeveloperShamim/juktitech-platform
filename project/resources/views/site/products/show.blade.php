@@ -1,96 +1,171 @@
 <x-layouts.site :title="$product['name']" :description="$product['short']">
-    {{-- 1. Hero Showcase --}}
+    @php
+        $isBn = app()->getLocale() === 'bn';
+        $buyLabel = $isBn ? 'এখনই অর্ডার করুন' : __('Buy Now');
+        $whatsappDigits = preg_replace('/\D/', '', (string) (\App\Models\Setting::get('contact.whatsapp') ?: config('site.contact.whatsapp')));
+        $nameWords = explode(' ', $product['name'], 2);
+
+        // Hero gallery: the storefront, the admin panel and the phone view, where the product has them.
+        $views = [];
+        if (! empty($product['image'])) {
+            $views[] = ['label' => __('Storefront'), 'src' => $product['image'], 'phone' => false];
+        }
+        $adminShot = collect($product['screenshots'])->first(fn ($s) => str_contains(strtolower((string) $s['label']), 'admin'));
+        if ($adminShot) {
+            $views[] = ['label' => __('Admin Panel'), 'src' => $adminShot['src'], 'phone' => false];
+        }
+        if (! empty($product['mobile_screenshots'])) {
+            $views[] = ['label' => __('On a phone'), 'src' => $product['mobile_screenshots'][0]['src'], 'phone' => true];
+        }
+
+        $buyPackages = array_values($packages);
+        $defaultPackage = collect($buyPackages)->search(fn ($p) => ! empty($p['highlighted']));
+        $defaultPackage = $defaultPackage === false ? 0 : $defaultPackage;
+        $checkoutUrls = array_map(fn ($p) => lroute('checkout', ['slug' => $p['slug'], 'product' => $product['slug']]), $buyPackages);
+        $packagePrices = array_map(fn ($p) => '৳'.number_format($p['price']), $buyPackages);
+        $canBuy = $product['starting_price'] && count($buyPackages);
+        $buyBoxState = $canBuy ? json_encode(['pkg' => $defaultPackage, 'urls' => $checkoutUrls, 'prices' => $packagePrices], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_APOS | JSON_HEX_QUOT) : null;
+    @endphp
+
+    {{-- 1. Hero: the store on the left, a buy box with the package choice on the right. --}}
     <section class="-mt-[4.75rem] px-2 sm:px-3">
         <div class="hero-light relative overflow-hidden rounded-b-[2rem] pt-[4.75rem] pb-14 sm:rounded-b-[2.5rem] sm:pb-20">
             <div class="bg-lines-soft absolute inset-0" aria-hidden="true"></div>
-            <div class="glow-orange pointer-events-none absolute -top-56 right-0 size-[40rem] opacity-20" aria-hidden="true"></div>
 
-            <div class="container-site relative grid items-center gap-10 pt-10 sm:pt-14 lg:grid-cols-[1.05fr_1fr] lg:gap-14">
-                <div>
-                    <nav aria-label="{{ __('Breadcrumb') }}" class="mb-5 text-sm text-muted">
-                        <ol class="inline-flex flex-wrap items-center gap-1.5 rounded-full bg-white/80 px-3.5 py-1.5 ring-1 ring-line/80 backdrop-blur">
-                            <li><a href="{{ lroute('home') }}" class="hover:text-navy-900">{{ __('Home') }}</a></li>
-                            <li aria-hidden="true" class="text-line">/</li>
-                            <li><a href="{{ lroute('products.index') }}" class="hover:text-navy-900">{{ __('Products') }}</a></li>
-                            <li aria-hidden="true" class="text-line">/</li>
-                            <li aria-current="page" class="font-medium text-navy-900">{{ $product['name'] }}</li>
-                        </ol>
-                    </nav>
+            <div class="container-site relative pt-8 sm:pt-12">
+                <nav aria-label="{{ __('Breadcrumb') }}" class="text-sm text-muted">
+                    <ol class="inline-flex flex-wrap items-center gap-1.5 rounded-full bg-white/80 px-3.5 py-1.5 ring-1 ring-line/80 backdrop-blur">
+                        <li><a href="{{ lroute('home') }}" class="hover:text-navy-900">{{ __('Home') }}</a></li>
+                        <li aria-hidden="true" class="text-line">/</li>
+                        <li><a href="{{ lroute('products.index') }}" class="hover:text-navy-900">{{ __('Products') }}</a></li>
+                        <li aria-hidden="true" class="text-line">/</li>
+                        <li aria-current="page" class="font-medium text-navy-900">{{ $product['name'] }}</li>
+                    </ol>
+                </nav>
 
-                    <div class="flex flex-wrap items-center gap-2">
-                        <x-ui.badge tone="brand">{{ $product['category_name'] }}</x-ui.badge>
-                        @if ($product['starting_price'])
-                            <x-ui.badge>{{ __('One-time payment') }}</x-ui.badge>
-                        @endif
-                        @if ($product['sample'])
-                            <x-site.sample-flag />
-                        @endif
-                    </div>
-
-                    <h1 class="mt-4 text-[2.35rem] leading-[1.08] font-semibold tracking-tight text-navy-900 sm:text-[3.35rem]">
-                        {{ $product['name'] }}
-                    </h1>
-                    <p class="mt-4 max-w-xl text-base leading-relaxed text-muted sm:text-lg">
-                        {{ $product['intro'] }}
-                    </p>
-
-                    @if ($product['starting_price'])
-                        <div class="mt-6 inline-flex flex-wrap items-baseline gap-x-3 gap-y-1 rounded-2xl bg-white px-5 py-3.5 shadow-card ring-1 ring-line/70">
-                            <span class="text-xs font-medium tracking-wide text-muted uppercase">{{ __('Starting from') }}</span>
-                            <span class="text-3xl font-semibold tracking-tight text-navy-900">৳{{ number_format($product['starting_price']) }}</span>
-                            <span class="text-sm text-muted">{{ __('one-time') }}</span>
+                <div class="mt-6 grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_25rem] lg:gap-10 xl:grid-cols-[minmax(0,1fr)_27rem]">
+                    {{-- Left: the story and the screens --}}
+                    <div class="min-w-0">
+                        <div class="flex flex-wrap items-center gap-2">
+                            @if ($product['category_name'])<x-ui.badge tone="brand">{{ $product['category_name'] }}</x-ui.badge>@endif
+                            @if ($product['sample'])<x-site.sample-flag />@endif
                         </div>
-                    @endif
+                        <h1 class="mt-4 text-[2.35rem] leading-[1.08] font-semibold tracking-tight text-navy-900 sm:text-[3.35rem]">
+                            {{ $nameWords[0] }}@if (isset($nameWords[1])) <span class="accent">{{ $nameWords[1] }}</span>@endif
+                        </h1>
+                        <p class="mt-4 max-w-2xl text-base leading-relaxed text-muted sm:text-lg">{{ $product['intro'] }}</p>
 
-                    {{-- Buy first: the demo links are there to support the purchase, not compete with it. --}}
-                    <div class="mt-7 flex flex-wrap items-center gap-3">
-                        @if ($product['starting_price'])
-                            <x-ui.button href="#packages" variant="primary" size="lg" icon="arrow-up-right">{{ app()->getLocale() === 'bn' ? 'এখনই অর্ডার করুন' : __('Buy Now') }}</x-ui.button>
-                        @endif
-                        @if ($product['demo_url'])
-                            <x-ui.button :href="$product['demo_url']" variant="secondary" size="lg" icon="external" external>{{ __('Live Demo') }}</x-ui.button>
-                        @endif
-                        @if (! empty($product['admin_demo_url']))
-                            <x-ui.button :href="$product['admin_demo_url']" variant="secondary" size="lg" icon="external" external>{{ __('Admin Panel') }}</x-ui.button>
-                        @endif
-                        @unless ($product['starting_price'])
-                            <x-ui.button :href="lroute('contact')" :variant="$product['demo_url'] ? 'secondary' : 'primary'" size="lg">{{ __('Request Quote') }}</x-ui.button>
-                        @endunless
-                    </div>
-
-                    @if (count($product['tags']))
-                        <ul class="mt-7 flex flex-wrap gap-2">
-                            @foreach ($product['tags'] as $tag)
-                                <li><x-ui.badge>{{ $tag }}</x-ui.badge></li>
-                            @endforeach
-                        </ul>
-                    @endif
-                </div>
-
-                {{-- Browser-framed product visual --}}
-                <div class="relative">
-                    <div class="overflow-hidden rounded-[2rem] bg-white p-2.5 shadow-hero ring-1 ring-line/80 sm:p-3.5">
-                        <div class="mb-2.5 flex items-center justify-between gap-3 px-2 pt-1">
-                            <div class="flex items-center gap-1.5" aria-hidden="true">
-                                <span class="size-2.5 rounded-full bg-line"></span>
-                                <span class="size-2.5 rounded-full bg-line"></span>
-                                <span class="size-2.5 rounded-full bg-line"></span>
+                        @if (count($views))
+                            <div class="mt-7 rounded-[1.75rem] bg-white p-2.5 shadow-hero ring-1 ring-line/80" x-data="{ view: 0 }">
+                                <div class="relative overflow-hidden rounded-[1.35rem] bg-brand-50">
+                                    @foreach ($views as $i => $view)
+                                        <div x-show="view === {{ $i }}" @if ($i) x-cloak @endif role="tabpanel"
+                                             @class(['flex h-[15rem] items-start justify-center sm:h-[26rem]', 'pt-5' => $view['phone']])>
+                                            <img src="{{ asset($view['src']) }}" alt="{{ $product['name'] }}: {{ $view['label'] }}" @if ($i) loading="lazy" @else fetchpriority="high" @endif decoding="async"
+                                                 @class(['block', 'h-full w-full object-contain object-top' => ! $view['phone'], 'h-[150%] w-auto rounded-t-3xl shadow-card' => $view['phone']])>
+                                        </div>
+                                    @endforeach
+                                    @if ($product['demo_url'])
+                                        <a href="{{ $product['demo_url'] }}" target="_blank" rel="noopener"
+                                           class="absolute top-3 right-3 inline-flex items-center gap-1.5 rounded-full bg-white px-3.5 py-2 text-xs font-semibold text-navy-900 shadow-card transition hover:bg-brand-50 sm:text-sm">
+                                            {{ __('Open live demo') }} <x-ui.icon name="external" class="size-4" />
+                                        </a>
+                                    @endif
+                                </div>
+                                @if (count($views) > 1)
+                                    <div role="tablist" aria-label="{{ __('Screens') }}" class="flex flex-wrap gap-2 px-1 pt-3 pb-1">
+                                        @foreach ($views as $i => $view)
+                                            <button type="button" role="tab" @click="view = {{ $i }}" :aria-selected="(view === {{ $i }}).toString()"
+                                                    class="rounded-full px-4 py-2 text-sm font-semibold transition"
+                                                    :class="view === {{ $i }} ? 'bg-navy-900 text-white' : 'bg-surface text-navy-900 hover:bg-brand-50'">{{ $view['label'] }}</button>
+                                        @endforeach
+                                    </div>
+                                @endif
                             </div>
-                            @if ($product['demo_url'])
-                                <span class="truncate rounded-full bg-surface px-3 py-1 text-xs font-medium text-muted">
-                                    {{ parse_url($product['demo_url'], PHP_URL_HOST) ?: $product['demo_url'] }}
-                                </span>
-                            @endif
-                            <span class="w-8" aria-hidden="true"></span>
-                        </div>
-                        @if (! empty($product['image']))
-                            <x-site.screenshot :src="$product['image']" :small="$product['image_small']" :alt="__(':name screenshot', ['name' => $product['name']])" eager class="!rounded-[1.35rem]" />
-                        @else
-                            <x-site.mock-screen :variant="$product['mock']" class="!rounded-[1.35rem] !border-0" />
                         @endif
+
+                        <div class="mt-5 grid gap-3 sm:grid-cols-3">
+                            @if (! empty($product['admin_demo_url']))
+                                <a href="{{ $product['admin_demo_url'] }}" target="_blank" rel="noopener" class="group rounded-2xl bg-white p-4 ring-1 ring-line/70 transition hover:ring-brand-300">
+                                    <span class="flex items-center justify-between font-semibold text-navy-900">{{ __('Try the admin panel') }} <x-ui.icon name="external" class="size-4 text-brand-600" /></span>
+                                    <span class="mt-1 block text-sm leading-relaxed text-muted">{{ __('See how you add products and manage orders.') }}</span>
+                                </a>
+                            @endif
+                            <div class="rounded-2xl bg-white p-4 ring-1 ring-line/70">
+                                <p class="font-semibold text-navy-900">{{ __('Installed for you') }}</p>
+                                <p class="mt-1 text-sm leading-relaxed text-muted">{{ __('From the Business package we set it up on your hosting and domain.') }}</p>
+                            </div>
+                            <div class="rounded-2xl bg-white p-4 ring-1 ring-line/70">
+                                <p class="font-semibold text-navy-900">{{ __('What you get') }}</p>
+                                <p class="mt-1 text-sm leading-relaxed text-muted">{{ __('Full source code, admin panel and installation guide.') }}</p>
+                            </div>
+                        </div>
                     </div>
+
+                    {{-- Right: buy box --}}
+                    <aside id="buy" class="scroll-mt-28 rounded-[1.75rem] bg-white p-5 shadow-hero ring-1 ring-line/80 sm:p-7 lg:sticky lg:top-28"
+                           aria-label="{{ __('Buy :name', ['name' => $product['name']]) }}"
+                           @if ($canBuy) x-data="{{ $buyBoxState }}" @endif>
+                        @if ($canBuy)
+                            <p class="text-xs font-semibold tracking-wide text-muted uppercase">{{ __('One-time price') }}</p>
+                            <p class="mt-1 flex flex-wrap items-baseline gap-x-2.5">
+                                <span class="text-4xl font-bold tracking-tight text-navy-900 sm:text-[2.75rem]" x-text="prices[pkg]">৳{{ number_format($buyPackages[$defaultPackage]['price']) }}</span>
+                                <span class="text-sm text-muted">{{ __('no monthly fee') }}</span>
+                            </p>
+
+                            <fieldset class="mt-5">
+                                <legend class="mb-2.5 text-sm font-semibold text-navy-900">{{ __('How much should we do for you?') }}</legend>
+                                <div class="space-y-2.5">
+                                    @foreach ($buyPackages as $i => $package)
+                                        <label class="flex cursor-pointer items-start gap-3 rounded-2xl p-3.5 ring-1 ring-line transition hover:ring-brand-300 has-[:checked]:bg-brand-50 has-[:checked]:ring-2 has-[:checked]:ring-brand-600">
+                                            <input type="radio" name="package" value="{{ $i }}" x-model.number="pkg" @checked($i === $defaultPackage) class="mt-1 size-4 shrink-0 accent-brand-600">
+                                            <span class="min-w-0 flex-1">
+                                                <span class="flex items-baseline justify-between gap-2 font-semibold text-navy-900">
+                                                    <span>{{ __($package['name']) }}@if (! empty($package['highlighted'])) <span class="ml-1 rounded-full bg-brand-600 px-2 py-0.5 align-middle text-[0.625rem] font-semibold text-white">{{ __('Popular') }}</span>@endif</span>
+                                                    <span class="shrink-0">৳{{ number_format($package['price']) }}</span>
+                                                </span>
+                                                @if (! empty($package['summary']))
+                                                    <span class="mt-1 block text-[0.8125rem] leading-relaxed text-muted">{{ $package['summary'] }}</span>
+                                                @endif
+                                            </span>
+                                        </label>
+                                    @endforeach
+                                </div>
+                            </fieldset>
+
+                            <a href="{{ $checkoutUrls[$defaultPackage] }}" :href="urls[pkg]"
+                               class="mt-5 flex h-14 items-center justify-center gap-2 rounded-full bg-brand-600 text-base font-semibold text-white transition hover:bg-brand-700 hover:shadow-glow">
+                                {{ $buyLabel }} · <span x-text="prices[pkg]">৳{{ number_format($buyPackages[$defaultPackage]['price']) }}</span>
+                            </a>
+                            @if ($whatsappDigits)
+                                <a href="https://wa.me/{{ $whatsappDigits }}" target="_blank" rel="noopener"
+                                   class="mt-2.5 flex h-12 items-center justify-center gap-2 rounded-full bg-white font-semibold text-navy-900 ring-1 ring-line transition hover:bg-navy-50">
+                                    <x-ui.icon name="message" class="size-[1.125rem] text-emerald-600" /> {{ __('Ask on WhatsApp') }}
+                                </a>
+                            @endif
+                            <ul class="mt-5 space-y-2 border-t border-line pt-4 text-sm text-navy-900">
+                                @foreach ([__('Pay after a free consultation call'), __('Live on your domain in 3–5 days'), __('0% sales commission, you own the code')] as $point)
+                                    <li class="flex gap-2.5"><x-ui.icon name="check" class="size-[1.125rem] shrink-0 text-brand-600" />{{ $point }}</li>
+                                @endforeach
+                            </ul>
+                            <p class="mt-4 text-center text-sm"><a href="#packages" class="font-medium text-brand-600 hover:text-brand-700">{{ __('Compare what each package includes') }}</a></p>
+                        @else
+                            <p class="text-lg font-semibold text-navy-900">{{ __('Pricing') }}: {{ __('On request') }}</p>
+                            <p class="mt-2 text-sm leading-relaxed text-muted">{{ __('Try the live demo, or contact us to confirm the right package and scope for your business.') }}</p>
+                            <div class="mt-5 grid gap-2.5">
+                                <x-ui.button :href="lroute('contact')" size="lg">{{ __('Request Quote') }}</x-ui.button>
+                                @if ($product['demo_url'])
+                                    <x-ui.button :href="$product['demo_url']" variant="secondary" size="lg" icon="external" external>{{ __('Live Demo') }}</x-ui.button>
+                                @endif
+                            </div>
+                        @endif
+                    </aside>
                 </div>
             </div>
+        </div>
+    </section>
+
+/div>
         </div>
     </section>
 
@@ -260,4 +335,24 @@
     </section>
 
     <x-site.cta-band :title="__('Interested in :name?', ['name' => $product['name']])" :text="__('Try the live demo, or contact us to confirm the right package and scope for your business.')" />
+    <x-slot:mobileBar>
+        @if ($product['starting_price'])
+            {{-- Phones: an order bar in place of the general quick-actions bar. --}}
+            <div class="fixed inset-x-3 bottom-3 z-40 sm:hidden">
+                <div class="mx-auto flex max-w-md items-center gap-2 rounded-[1.375rem] bg-navy-900 p-2 pl-4 text-white shadow-lift">
+                    <div class="min-w-0 flex-1 leading-tight">
+                        <span class="block text-[0.6875rem] text-white/65">{{ __('Starting from') }}</span>
+                        <span class="block text-lg font-bold">৳{{ number_format($product['starting_price']) }}</span>
+                    </div>
+                    @if ($whatsappDigits)
+                        <a href="https://wa.me/{{ $whatsappDigits }}" target="_blank" rel="noopener" aria-label="{{ __('Ask on WhatsApp') }}"
+                           class="inline-flex size-12 shrink-0 items-center justify-center rounded-2xl bg-white/10 text-emerald-400 transition hover:bg-white/20">
+                            <x-ui.icon name="message" class="size-5" />
+                        </a>
+                    @endif
+                    <a href="#buy" class="inline-flex h-12 shrink-0 items-center rounded-2xl bg-brand-600 px-5 text-[0.9375rem] font-semibold text-white transition hover:bg-brand-700">{{ $buyLabel }}</a>
+                </div>
+            </div>
+        @endif
+    </x-slot:mobileBar>
 </x-layouts.site>

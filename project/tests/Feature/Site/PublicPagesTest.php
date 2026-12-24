@@ -119,9 +119,9 @@ class PublicPagesTest extends TestCase
         $response = $this->get('/')->assertOk();
 
         foreach ([
-            'Web & software development agency in Bangladesh', 'See our work',
+            'Ready-made online stores for Bangladesh', 'Pick your store', 'Talk on WhatsApp',
             'Selected work', 'Vantor', 'Ghorer Bazar', 'UnilifeBD', 'Vant Bangladesh',
-            'What we do', 'How we work', 'Ready-made products', 'Why Jukti Tech', 'Pricing',
+            'What we do', 'How we work', 'Start from a store that', 'Why Jukti Tech', 'Pricing',
             'Apply for a free business website', 'FAQ',
             'Privacy Policy', 'Terms and Conditions',
         ] as $text) {

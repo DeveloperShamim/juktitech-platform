@@ -1,6 +1,7 @@
 @props([
     'title' => null,
     'description' => null,
+    'dock' => true, // the phone quick-actions bar; pages with their own bottom bar turn it off
 ])
 @php
     $siteName = config('site.name');
@@ -55,6 +56,10 @@
     </main>
 
     <x-site.footer />
-    <x-site.mobile-dock />
+    @if (isset($mobileBar) && $mobileBar->isNotEmpty())
+        {{ $mobileBar }}
+    @elseif ($dock)
+        <x-site.mobile-dock />
+    @endif
 </body>
 </html>

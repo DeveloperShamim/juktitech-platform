@@ -6,7 +6,7 @@
     $paymentNumber = $phone ?: '+880 1410-017015';
 @endphp
 
-<x-layouts.site
+<x-layouts.site :dock="false"
     :title="($isBn ? 'অর্ডার করুন — ' : 'Buy Now — ').$pkgName"
     :description="$isBn ? 'মাত্র ৩–৫ দিনে আপনার ই-কমার্স ওয়েবসাইট অর্ডার করুন।' : 'Order your automated e-commerce website and launch in 3–5 days.'"
 >
