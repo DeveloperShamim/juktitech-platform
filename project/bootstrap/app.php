@@ -2,6 +2,7 @@
 
 use App\Http\Middleware\EnsureAdminIsActive;
 use App\Http\Middleware\NoIndex;
+use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\SetLocale;
 use App\Http\Middleware\TrackUtmSource;
 use Illuminate\Foundation\Application;
@@ -25,6 +26,7 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->web(append: [
             TrackUtmSource::class,
+            SecurityHeaders::class,
         ]);
         $middleware->alias([
             'locale' => SetLocale::class,

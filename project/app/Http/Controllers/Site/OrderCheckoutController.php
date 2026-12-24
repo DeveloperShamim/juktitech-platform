@@ -25,6 +25,9 @@ use Illuminate\View\View;
 
 class OrderCheckoutController extends Controller
 {
+    /** Session key holding the order numbers this visitor placed. */
+    public const SESSION_ORDERS = 'checkout.orders';
+
     public function show(string $slug): View
     {
         $package = PricingPackage::query()
@@ -88,17 +91,21 @@ class OrderCheckoutController extends Controller
                     'email' => $email,
                     'business_name' => trim($validated['business_name']),
                 ]);
-            } else {
-                $customer->fill(array_filter([
-                    'name' => trim($validated['name']),
-                    'email' => $email ?: $customer->email,
-                    'business_name' => trim($validated['business_name']) ?: $customer->business_name,
-                ]))->save();
             }
+
+            // Never let the public form change an existing customer's record: anyone who knows
+            // a phone number could overwrite that client's name or email. The details typed
+            // on this order are kept on the order itself so an admin can update the record.
+            $submitted = array_filter([
+                'Name: '.trim($validated['name']),
+                $email ? 'Email: '.$email : null,
+                'Business: '.trim($validated['business_name']),
+            ]);
 
             $price = (int) $package->price;
             $scopeParts = array_filter([
                 'Package: '.$package->getTranslation('name', 'en'),
+                $customer->wasRecentlyCreated ? null : 'Submitted as: '.implode(', ', $submitted),
                 $domainName ? 'Domain: '.$domainName : null,
                 'Payment choice: '.$validated['payment_option'],
             ]);
@@ -162,6 +169,9 @@ class OrderCheckoutController extends Controller
 
         SendServerPurchaseEvent::dispatchAfterResponse($order->id, ServerTracking::context($request));
 
+        // Only the browser that placed the order may open its confirmation page.
+        $request->session()->push(self::SESSION_ORDERS, $order->order_number);
+
         return redirect()
             ->to(lroute('checkout.confirmed', ['orderNumber' => $order->order_number]))
             ->with('tracking_purchase_event', [
@@ -174,8 +184,12 @@ class OrderCheckoutController extends Controller
             ]);
     }
 
-    public function confirmed(string $orderNumber): View
+    public function confirmed(Request $request, string $orderNumber): View
     {
+        // Order numbers are sequential, so the page is limited to the session that placed the
+        // order. Without this anyone could walk JT-2026-0001, 0002... and read buyers' details.
+        abort_unless(in_array($orderNumber, (array) $request->session()->get(self::SESSION_ORDERS, []), true), 404);
+
         $order = Order::query()
             ->where('order_number', $orderNumber)
             ->with(['customer', 'items', 'payments'])

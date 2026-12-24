@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Enums\PaymentMethod;
 use App\Enums\PaymentStatus;
+use App\Models\Customer;
 use App\Models\Order;
 use App\Models\PricingPackage;
 use App\Models\Setting;
@@ -110,5 +111,61 @@ class BuyNowCheckoutTest extends TestCase
         $order = Order::query()->with('payments')->first();
         $this->assertNotNull($order);
         $this->assertCount(0, $order->payments);
+    }
+
+    public function test_order_confirmation_page_is_only_shown_to_the_buyer(): void
+    {
+        $pkg = $this->seedPackage();
+
+        $this->post('/order/'.$pkg->slug, [
+            'name' => 'Rafi Ahmed',
+            'phone' => '01711223344',
+            'business_name' => 'Vantor BD',
+            'payment_option' => 'pay_later',
+        ])->assertRedirect();
+
+        $order = Order::query()->firstOrFail();
+
+        $this->get('/order/confirmed/'.$order->order_number)->assertOk()->assertSee('Rafi Ahmed');
+
+        // A different visitor guessing the sequential order number sees nothing.
+        $this->flushSession();
+        $this->get('/order/confirmed/'.$order->order_number)->assertNotFound();
+    }
+
+    public function test_checkout_does_not_overwrite_an_existing_customer(): void
+    {
+        $pkg = $this->seedPackage();
+        $customer = Customer::create([
+            'name' => 'Real Owner',
+            'phone' => '01711223344',
+            'email' => 'owner@example.com',
+            'business_name' => 'Owner Shop',
+        ]);
+
+        $this->post('/order/'.$pkg->slug, [
+            'name' => 'Someone Else',
+            'phone' => '01711223344',
+            'email' => 'attacker@example.com',
+            'business_name' => 'Fake Shop',
+            'payment_option' => 'pay_later',
+        ])->assertRedirect();
+
+        $customer->refresh();
+        $this->assertSame('Real Owner', $customer->name);
+        $this->assertSame('owner@example.com', $customer->email);
+        $this->assertSame('Owner Shop', $customer->business_name);
+
+        $order = Order::query()->firstOrFail();
+        $this->assertSame($customer->id, $order->customer_id);
+        $this->assertStringContainsString('Someone Else', $order->scope_notes);
+    }
+
+    public function test_security_headers_are_sent(): void
+    {
+        $this->get('/')
+            ->assertHeader('X-Frame-Options', 'SAMEORIGIN')
+            ->assertHeader('X-Content-Type-Options', 'nosniff')
+            ->assertHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
     }
 }
