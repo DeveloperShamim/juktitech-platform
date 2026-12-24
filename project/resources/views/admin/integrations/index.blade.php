@@ -78,11 +78,11 @@
         {{-- GTM Overlap Warning Banner --}}
         @if ($gtmOverlap && ! empty($gtmOverlap['duplicates']))
             <div class="rounded-2xl bg-amber-50 p-4 text-sm text-amber-900 ring-1 ring-amber-200">
-                <p class="font-semibold">Duplicate tags detected inside {{ $gtmOverlap['container'] }}</p>
+                <p class="font-semibold">Also found inside {{ $gtmOverlap['container'] }}</p>
                 <p class="mt-1 text-xs leading-relaxed text-amber-800">
                     Your GTM container already fires
                     <strong>{{ implode(', ', array_map(fn ($d) => $d['tool'].' ('.$d['id'].')', $gtmOverlap['duplicates'])) }}</strong>.
-                    Remove those duplicates from GTM (or clear them below) so events are not double-counted and Meta CAPI deduplication stays accurate.
+                    Tools set to <strong>Automatic</strong> below now load only through Tag Manager, and the website's own copy is switched off, so nothing is counted twice.
                 </p>
             </div>
         @endif
@@ -90,6 +90,45 @@
         <form method="POST" action="{{ route('admin.integrations.update') }}" class="space-y-6">
             @csrf
             @method('PUT')
+
+            {{-- 0. One loader per tag, so nothing is counted twice --}}
+            <section class="card p-5 sm:p-6">
+                <div class="border-b border-line pb-4">
+                    <h2 class="text-base font-bold text-navy-900">Stop double counting</h2>
+                    <p class="mt-0.5 text-xs text-muted">Each tag runs only once. On <strong>Automatic</strong>, if Tag Manager or your Custom Scripts already load a tag with the same ID, this website switches its own copy off. The browser Pixel and the server-side Conversions API still work together, matched by event ID.</p>
+                </div>
+
+                <div class="mt-4 divide-y divide-line">
+                    @foreach (TrackingConfig::LOADABLE as $tool => $label)
+                        @php
+                            $loader = TrackingConfig::activeLoader($tool);
+                            $twice = TrackingConfig::loadedTwice($tool);
+                            $field = "{$tool}_source";
+                            $current = old($field, TrackingConfig::sourceFor($tool));
+                            $status = match ($loader) {
+                                'site' => 'Active: this website',
+                                'gtm' => 'Active: Tag Manager (website copy off)',
+                                'custom' => 'Active: Custom Scripts (website copy off)',
+                                default => 'No ID saved',
+                            };
+                        @endphp
+                        <div class="flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:justify-between">
+                            <div>
+                                <p class="text-sm font-medium text-navy-900">{{ $label }}</p>
+                                <p class="text-xs {{ $twice ? 'font-semibold text-danger-600' : ($loader ? 'text-emerald-700' : 'text-muted') }}">
+                                    {{ $twice ? 'Counting twice: also in Tag Manager or Custom Scripts' : $status }}
+                                </p>
+                            </div>
+                            <select name="{{ $field }}" aria-label="Who loads {{ $label }}" class="form-input w-full sm:w-64">
+                                <option value="auto" @selected($current === 'auto')>Automatic (recommended)</option>
+                                <option value="site" @selected($current === 'site')>This website only</option>
+                                <option value="gtm" @selected($current === 'gtm')>Tag Manager only</option>
+                            </select>
+                        </div>
+                    @endforeach
+                </div>
+                <p class="mt-3 text-xs text-muted">Tag Manager is checked when you save and when you click <em>Check GTM Overlap</em>. A tag added in Tag Manager under a different ID cannot be detected. If you pick <em>Tag Manager only</em>, add that tag in Tag Manager yourself.</p>
+            </section>
 
             {{-- 1. Meta Pixel + Server-Side CAPI --}}
             <section class="card p-5 sm:p-6">

@@ -115,6 +115,92 @@ class TrackingConfig
         return (string) Setting::get('tracking.custom_body', '');
     }
 
+    /** Tools that can be loaded either by this site or through Tag Manager. */
+    public const LOADABLE = [
+        'meta_pixel' => 'Meta Pixel',
+        'ga4' => 'Google Analytics 4',
+        'google_ads' => 'Google Ads',
+        'tiktok' => 'TikTok Pixel',
+    ];
+
+    public const SOURCES = ['auto', 'site', 'gtm'];
+
+    public static function idFor(string $tool): ?string
+    {
+        return match ($tool) {
+            'meta_pixel' => self::metaPixelId(),
+            'ga4' => self::ga4Id(),
+            'google_ads' => self::googleAdsId(),
+            'tiktok' => self::tiktokPixelId(),
+            default => null,
+        };
+    }
+
+    /** The admin's choice for who loads this tool: auto, site or gtm. */
+    public static function sourceFor(string $tool): string
+    {
+        $val = (string) Setting::get("tracking.{$tool}_source", 'auto');
+
+        return in_array($val, self::SOURCES, true) ? $val : 'auto';
+    }
+
+    /** Tools last found inside the published Tag Manager container. */
+    public static function foundInGtm(): array
+    {
+        $val = Setting::get('tracking.gtm_found', []);
+
+        return is_array($val) ? array_values(array_intersect($val, array_keys(self::LOADABLE))) : [];
+    }
+
+    /**
+     * Who actually loads the tool, so each tag only ever runs once:
+     * 'site', 'gtm', 'custom' (pasted in Custom Scripts) or null when not set.
+     * Automatic mode lets Tag Manager or a pasted script win and switches off the site's own copy.
+     */
+    public static function activeLoader(string $tool): ?string
+    {
+        $id = self::idFor($tool);
+        if ($id === null) {
+            return null;
+        }
+
+        $source = self::sourceFor($tool);
+        $hasGtm = self::gtmId() !== null;
+
+        if ($source === 'gtm') {
+            return $hasGtm ? 'gtm' : 'site';
+        }
+        if ($source === 'site') {
+            return 'site';
+        }
+
+        if (stripos(self::customHead().self::customBody(), $id) !== false) {
+            return 'custom';
+        }
+        if ($hasGtm && in_array($tool, self::foundInGtm(), true)) {
+            return 'gtm';
+        }
+
+        return 'site';
+    }
+
+    public static function siteLoads(string $tool): bool
+    {
+        return self::activeLoader($tool) === 'site';
+    }
+
+    /** True when the site loads the tool itself but it is also found elsewhere (only possible when forced to "site"). */
+    public static function loadedTwice(string $tool): bool
+    {
+        $id = self::idFor($tool);
+        if ($id === null || ! self::siteLoads($tool)) {
+            return false;
+        }
+
+        return stripos(self::customHead().self::customBody(), $id) !== false
+            || (self::gtmId() !== null && in_array($tool, self::foundInGtm(), true));
+    }
+
     public static function anyEnabled(): bool
     {
         return self::metaPixelId() !== null

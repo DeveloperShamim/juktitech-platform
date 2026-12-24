@@ -6,6 +6,11 @@
     $pixelId = TrackingConfig::metaPixelId();
     $capiReady = TrackingConfig::metaCapiReady();
     $tiktokId = TrackingConfig::tiktokPixelId();
+    // Each tag runs once: when Tag Manager or a pasted script loads it, the site skips its own copy.
+    $siteGa4 = $ga4Id && TrackingConfig::siteLoads('ga4');
+    $siteAds = $adsId && TrackingConfig::siteLoads('google_ads');
+    $sitePixel = $pixelId && TrackingConfig::siteLoads('meta_pixel');
+    $siteTiktok = $tiktokId && TrackingConfig::siteLoads('tiktok');
     $gscCode = TrackingConfig::googleSiteVerification();
     $fbDomain = TrackingConfig::metaDomainVerification();
     $customHead = TrackingConfig::customHead();
@@ -36,17 +41,17 @@ j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNo
 </script>
 @endif
 
-@if ($ga4Id || $adsId)
+@if ($siteGa4 || $siteAds)
 {{-- Google Tag (GA4 & Google Ads) --}}
-<script async src="https://www.googletagmanager.com/gtag/js?id={{ $ga4Id ?: $adsId }}"></script>
+<script async src="https://www.googletagmanager.com/gtag/js?id={{ $siteGa4 ? $ga4Id : $adsId }}"></script>
 <script>
 window.dataLayer = window.dataLayer || [];
 function gtag(){dataLayer.push(arguments);}
 gtag('js', new Date());
-@if ($ga4Id)
+@if ($siteGa4)
 gtag('config', '{{ $ga4Id }}');
 @endif
-@if ($adsId)
+@if ($siteAds)
 gtag('config', '{{ $adsId }}');
 @endif
 </script>
@@ -55,12 +60,14 @@ gtag('config', '{{ $adsId }}');
 @if ($pixelId)
 {{-- Meta (Facebook) Pixel + Server-Side CAPI Deduplication Bridge --}}
 <script>
+@if ($sitePixel)
 !function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?
 n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;
 n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;
 t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script',
 'https://connect.facebook.net/en_US/fbevents.js');
 fbq('init', '{{ $pixelId }}');
+@endif
 window.jtEventId = function (name) {
   return name + '-' + Date.now() + '-' + Math.random().toString(36).slice(2, 10);
 };
@@ -81,6 +88,7 @@ window.jtCapi = function (name, eventId, custom) {
   } catch (e) {}
 };
 @endif
+@if ($sitePixel)
 (function () {
   var id = window.jtEventId('PageView');
   fbq('track', 'PageView', {}, { eventID: id });
@@ -88,10 +96,11 @@ window.jtCapi = function (name, eventId, custom) {
     document.addEventListener('DOMContentLoaded', function () { window.jtCapi('PageView', id); });
   }
 })();
+@endif
 </script>
 @endif
 
-@if ($tiktokId)
+@if ($siteTiktok)
 {{-- TikTok Pixel --}}
 <script>
 !function (w, d, t) {

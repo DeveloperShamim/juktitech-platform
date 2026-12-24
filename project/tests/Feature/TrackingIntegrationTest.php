@@ -6,6 +6,7 @@ use App\Models\Setting;
 use App\Models\User;
 use App\Services\GtmOverlapCheck;
 use App\Services\ServerTracking;
+use App\Support\TrackingConfig;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
@@ -130,6 +131,94 @@ class TrackingIntegrationTest extends TestCase
         $this->assertNotNull($result);
         $this->assertNull($result['error']);
         $this->assertCount(2, $result['duplicates']);
+    }
+
+    private function setTracking(array $values): void
+    {
+        foreach ($values as $key => $value) {
+            Setting::updateOrCreate(['key' => "tracking.{$key}"], ['group' => 'tracking', 'value' => $value]);
+        }
+        Cache::forget(Setting::CACHE_KEY);
+    }
+
+    public function test_site_switches_off_its_own_tag_when_tag_manager_already_loads_it(): void
+    {
+        Http::fake([
+            'https://www.googletagmanager.com/gtm.js*' => Http::response('var g="G-TEST123456";', 200),
+        ]);
+
+        $this->setTracking(['gtm_id' => 'GTM-ABC1234', 'ga4_id' => 'G-TEST123456', 'meta_pixel_id' => '123456789012345']);
+        app(GtmOverlapCheck::class)->result(true);
+
+        $this->assertSame(['ga4'], TrackingConfig::foundInGtm());
+        $this->assertSame('gtm', TrackingConfig::activeLoader('ga4'));
+        $this->assertSame('site', TrackingConfig::activeLoader('meta_pixel'));
+
+        $this->get('/')
+            ->assertOk()
+            ->assertSee('GTM-ABC1234')
+            ->assertDontSee("gtag('config', 'G-TEST123456')", false)
+            ->assertDontSee('gtag/js?id=G-TEST123456', false)
+            ->assertSee("fbq('init', '123456789012345')", false);
+    }
+
+    public function test_pasted_custom_script_wins_over_the_sites_own_pixel(): void
+    {
+        $this->setTracking([
+            'meta_pixel_id' => '123456789012345',
+            'custom_head' => "<script>fbq('init', '123456789012345');</script>",
+        ]);
+
+        $this->assertSame('custom', TrackingConfig::activeLoader('meta_pixel'));
+
+        $html = $this->get('/')->assertOk()->getContent();
+        $this->assertSame(1, substr_count($html, "fbq('init', '123456789012345')"));
+    }
+
+    public function test_forcing_site_or_tag_manager_is_respected_and_double_loading_is_flagged(): void
+    {
+        $this->setTracking([
+            'gtm_id' => 'GTM-ABC1234',
+            'ga4_id' => 'G-TEST123456',
+            'gtm_found' => ['ga4'],
+            'ga4_source' => 'site',
+            'tiktok_pixel_id' => 'CTIKTOK12345',
+            'tiktok_source' => 'gtm',
+        ]);
+
+        $this->assertSame('site', TrackingConfig::activeLoader('ga4'));
+        $this->assertTrue(TrackingConfig::loadedTwice('ga4'));
+        $this->assertSame('gtm', TrackingConfig::activeLoader('tiktok'));
+
+        $this->get('/')
+            ->assertOk()
+            ->assertSee("gtag('config', 'G-TEST123456')", false)
+            ->assertDontSee("ttq.load('CTIKTOK12345')", false);
+
+        // Tag Manager only, but no container saved: the site keeps loading it
+        $this->setTracking(['gtm_id' => null]);
+        $this->assertSame('site', TrackingConfig::activeLoader('tiktok'));
+    }
+
+    public function test_saving_reports_which_tags_were_switched_off(): void
+    {
+        Http::fake([
+            'https://www.googletagmanager.com/gtm.js*' => Http::response('var g="G-TEST123456";', 200),
+        ]);
+
+        $this->actingAs($this->adminUser())
+            ->put(route('admin.integrations.update'), [
+                'ga4_id' => 'G-TEST123456',
+                'gtm_id' => 'GTM-ABC1234',
+                'ga4_source' => 'auto',
+            ])
+            ->assertRedirect(route('admin.integrations.index'))
+            ->assertSessionHas('success', fn ($msg) => str_contains($msg, 'Google Analytics 4 is loaded by Tag Manager'));
+
+        $this->actingAs($this->adminUser())
+            ->get(route('admin.integrations.index'))
+            ->assertOk()
+            ->assertSee('Active: Tag Manager (website copy off)');
     }
 
     public function test_phone_and_ga_helpers_normalize_properly(): void

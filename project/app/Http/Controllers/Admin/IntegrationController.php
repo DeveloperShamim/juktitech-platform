@@ -43,6 +43,10 @@ class IntegrationController extends Controller
             'tiktok_pixel_id' => ['nullable', 'string', 'max:40', 'regex:/^([A-Za-z0-9]{8,30})?$/'],
             'custom_head' => ['nullable', 'string', 'max:10000'],
             'custom_body' => ['nullable', 'string', 'max:10000'],
+            'meta_pixel_source' => ['nullable', 'in:auto,site,gtm'],
+            'ga4_source' => ['nullable', 'in:auto,site,gtm'],
+            'google_ads_source' => ['nullable', 'in:auto,site,gtm'],
+            'tiktok_source' => ['nullable', 'in:auto,site,gtm'],
         ], [
             'meta_pixel_id.regex' => 'Meta Pixel ID must be 8–20 digits.',
             'ga4_id.regex' => 'GA4 Measurement ID must look like G-XXXXXXXXXX.',
@@ -68,10 +72,22 @@ class IntegrationController extends Controller
             $gtmCheck->result(true);
         }
 
+        $notes = [];
+        foreach (TrackingConfig::LOADABLE as $tool => $label) {
+            $loader = TrackingConfig::activeLoader($tool);
+            if ($loader === 'gtm') {
+                $notes[] = "{$label} is loaded by Tag Manager, so the website's own copy is switched off.";
+            } elseif ($loader === 'custom') {
+                $notes[] = "{$label} is already in your Custom Scripts, so the website's own copy is switched off.";
+            } elseif (TrackingConfig::loadedTwice($tool)) {
+                $notes[] = "Warning: {$label} is set to load from this website but is also in Tag Manager or Custom Scripts, so it will count twice.";
+            }
+        }
+
         ActivityLog::record('integrations.update', 'Updated marketing & server-side tracking integrations');
 
         return redirect()->route('admin.integrations.index')
-            ->with('success', 'Tracking & marketing integrations saved successfully.');
+            ->with('success', trim('Tracking & marketing integrations saved successfully. '.implode(' ', $notes)));
     }
 
     public function testMetaCapi(Request $request, ServerTracking $tracking): RedirectResponse
@@ -111,11 +127,19 @@ class IntegrationController extends Controller
                 ->with('error', 'GTM Check: '.$result['error']);
         }
 
+        $twice = array_values(array_filter(array_keys(TrackingConfig::LOADABLE), fn ($t) => TrackingConfig::loadedTwice($t)));
+        if ($twice !== []) {
+            $names = implode(', ', array_map(fn ($t) => TrackingConfig::LOADABLE[$t], $twice));
+
+            return redirect()->route('admin.integrations.index')
+                ->with('error', "{$names} load from this website and also through Tag Manager or Custom Scripts, so they count twice. Set them to Automatic or remove the copy.");
+        }
+
         if ($result['duplicates'] !== []) {
             $names = implode(', ', array_column($result['duplicates'], 'tool'));
 
             return redirect()->route('admin.integrations.index')
-                ->with('error', "Duplicate tags detected inside {$result['container']}: {$names}. Remove them from GTM or clear them here so events are not counted twice.");
+                ->with('success', "Found in {$result['container']}: {$names}. Tools set to Automatic now load only through Tag Manager, so nothing is counted twice.");
         }
 
         return redirect()->route('admin.integrations.index')

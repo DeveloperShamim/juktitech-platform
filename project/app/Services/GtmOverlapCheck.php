@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\Setting;
 use App\Support\TrackingConfig;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
@@ -28,17 +29,40 @@ class GtmOverlapCheck
             Cache::forget($key);
         }
 
-        return Cache::remember($key, now()->addDay(), fn () => $this->check($container, $ids));
+        return Cache::remember($key, now()->addDay(), function () use ($container, $ids) {
+            $result = $this->check($container, $ids);
+            if ($result['error'] === null) {
+                $this->remember(array_column($result['duplicates'], 'key'));
+            }
+
+            return $result;
+        });
+    }
+
+    /** Saves which tools Tag Manager already loads, so the site can switch its own copy off. */
+    private function remember(array $tools): void
+    {
+        if ($tools === TrackingConfig::foundInGtm()) {
+            return;
+        }
+
+        Setting::updateOrCreate(
+            ['key' => 'tracking.gtm_found'],
+            ['group' => 'tracking', 'value' => array_values($tools), 'is_translatable' => false]
+        );
+        Cache::forget(Setting::CACHE_KEY);
     }
 
     private function configuredIds(): array
     {
-        return array_filter([
-            'Meta Pixel' => TrackingConfig::metaPixelId(),
-            'GA4' => TrackingConfig::ga4Id(),
-            'Google Ads' => TrackingConfig::googleAdsId(),
-            'TikTok Pixel' => TrackingConfig::tiktokPixelId(),
-        ]);
+        $ids = [];
+        foreach (array_keys(TrackingConfig::LOADABLE) as $tool) {
+            if ($id = TrackingConfig::idFor($tool)) {
+                $ids[$tool] = $id;
+            }
+        }
+
+        return $ids;
     }
 
     private function check(string $container, array $ids): array
@@ -68,7 +92,7 @@ class GtmOverlapCheck
 
         foreach ($ids as $tool => $id) {
             if (stripos($js, (string) $id) !== false) {
-                $result['duplicates'][] = ['tool' => $tool, 'id' => $id];
+                $result['duplicates'][] = ['key' => $tool, 'tool' => TrackingConfig::LOADABLE[$tool], 'id' => $id];
             }
         }
 
