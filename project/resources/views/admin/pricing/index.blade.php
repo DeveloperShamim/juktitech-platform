@@ -1,73 +1,62 @@
-@extends('layouts.admin')
-
-@section('styles')
-@include('admin.partials.frontend-setup-styles')
-@endsection
-
-@section('content')
-<div class="content-area adm-pro">
-    @include('admin.partials.pro-hero', [
-        'icon' => 'fas fa-tags', 'title' => __('Pricing Plans'),
-        'subtitle' => __('প্রাইসিং প্ল্যান ও প্যাকেজ ম্যানেজ করুন'),
-        'breadcrumbs' => [
-            ['label' => __('Dashboard'), 'url' => route('admin.dashboard')],
-            ['label' => __('Pricing'), 'url' => null],
-        ],
-    ])
-    @include('includes.admin.form-error')
-    @include('includes.admin.form-success')
-    @include('admin.partials.frontend-setup-nav')
-
-    <div class="fe-pricing-layout">
-        <div class="fe-card">
-            <div class="fe-card__head"><h3><i class="fas fa-plus"></i> {{ __('Add New Plan') }}</h3></div>
-            <div class="fe-card__body">
-                <form action="{{ route('admin.pricing.store') }}" method="POST" class="adm-form">
-                    @csrf
-                    <div class="adm-form__field"><label>{{ __('Plan Title') }} *</label><input type="text" class="input-field" name="title" placeholder="স্টার্টার" required></div>
-                    <div class="adm-form__field"><label>{{ __('Price') }} *</label><input type="text" class="input-field" name="price" placeholder="৩,৫০০" required></div>
-                    <div class="adm-form__field"><label>{{ __('Features') }} *</label><textarea class="input-field" name="features" rows="4" required placeholder="ফিচার ১, ফিচার ২"></textarea><small>কমা (,) দিয়ে আলাদা করুন</small></div>
-                    <div class="adm-form__field"><label>{{ __('Order Link') }}</label><input type="url" class="input-field" name="order_link" placeholder="https://"></div>
-                    <div class="custom-control custom-checkbox mb-3">
-                        <input type="checkbox" class="custom-control-input" id="is_featured" name="is_featured" value="1">
-                        <label class="custom-control-label font-weight-bold" for="is_featured">{{ __('Best Value') }}</label>
-                    </div>
-                    <button class="fe-save w-100" type="submit" style="justify-content:center;"><i class="fas fa-plus"></i> {{ __('Create Plan') }}</button>
-                </form>
+<x-layouts.admin title="Pricing Packages">
+    <div class="mx-auto max-w-[84rem]">
+        <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+                <h1 class="text-2xl font-bold text-navy-900">Pricing Packages</h1>
+                <p class="mt-1 text-[0.9375rem] text-muted">Manage software package prices, billing notes, and highlights.</p>
             </div>
         </div>
 
-        <div class="fe-card">
-            <div class="fe-card__head">
-                <h3><i class="fas fa-list"></i> {{ __('All Plans') }}</h3>
-                <span class="fe-badge-count">{{ count($plans) }} {{ __('plans') }}</span>
+        @if (session('success'))
+            <div class="mt-4 rounded-xl bg-success-50 p-4 text-sm font-medium text-success-700 ring-1 ring-green-200">
+                {{ session('success') }}
             </div>
-            <div class="fe-card__body" style="padding:0 16px 16px;">
-                <div class="table-responsiv">
-                    <table class="table table-hover dt-responsive w-100">
-                        <thead><tr><th>{{ __('Title') }}</th><th>{{ __('Price') }}</th><th>{{ __('Featured') }}</th><th class="text-right">{{ __('Options') }}</th></tr></thead>
-                        <tbody>
-                            @forelse($plans as $plan)
-                            <tr>
-                                <td class="font-weight-bold">{{ $plan->title }}</td>
-                                <td>{{ $plan->currency }}{{ $plan->price }}</td>
-                                <td>{!! $plan->is_featured ? '<span class="badge badge-success">BEST</span>' : '<span class="badge badge-secondary">Normal</span>' !!}</td>
-                                <td class="text-right">
-                                    <div class="action-btns">
-                                        <a href="{{ route('admin.pricing.edit', $plan->id) }}" class="btn-action edit"><i class="fas fa-edit"></i></a>
-                                        <a href="javascript:;" data-toggle="modal" data-target="#confirm-delete-{{ $plan->id }}" class="btn-action delete"><i class="fas fa-trash-alt"></i></a>
-                                    </div>
-                                    @include('admin.partials.delete-row-modal', ['id' => $plan->id, 'action' => route('admin.pricing.destroy', $plan->id), 'title' => __('Delete Plan?')])
-                                </td>
-                            </tr>
-                            @empty
-                            <tr><td colspan="4"><div class="fe-empty"><i class="fas fa-tags d-block"></i>{{ __('No plans yet') }}</div></td></tr>
-                            @endforelse
-                        </tbody>
-                    </table>
+        @endif
+
+        <div class="mt-6 grid gap-6 md:grid-cols-3">
+            @foreach ($packages as $pkg)
+                <div class="card p-6 flex flex-col justify-between {{ $pkg->is_highlighted ? 'ring-2 ring-brand-500 shadow-lift' : '' }}">
+                    <div>
+                        <div class="flex items-center justify-between">
+                            <span class="font-bold text-lg text-navy-900 uppercase tracking-wide">{{ $pkg->name }}</span>
+                            @if ($pkg->is_highlighted)
+                                <span class="rounded-full bg-brand-50 px-2.5 py-0.5 text-xs font-semibold text-brand-700">Popular</span>
+                            @endif
+                        </div>
+                        <p class="mt-2 text-sm text-muted">{{ $pkg->summary }}</p>
+
+                        <div class="mt-6">
+                            <span class="text-3xl font-extrabold text-navy-900">৳{{ number_format($pkg->price) }}</span>
+                            @if ($pkg->billing_note)
+                                <span class="text-xs text-muted block mt-0.5">{{ $pkg->billing_note }}</span>
+                            @endif
+                        </div>
+
+                        <div class="mt-6 border-t border-line pt-4">
+                            <p class="text-xs font-medium text-slate-400 uppercase tracking-wider">Features included:</p>
+                            <ul class="mt-2 space-y-1.5 text-sm text-slate-600">
+                                @foreach ($pkg->items as $item)
+                                    <li class="flex items-center gap-2">
+                                        <x-ui.icon name="check" class="size-4 text-brand-600" />
+                                        <span>{{ $item->title }}</span>
+                                    </li>
+                                @endforeach
+                            </ul>
+                        </div>
+                    </div>
+
+                    <div class="mt-8 border-t border-line pt-4 flex items-center justify-between">
+                        <span class="text-xs text-muted">
+                            Status: <strong class="{{ $pkg->is_visible ? 'text-success-600' : 'text-slate-400' }}">{{ $pkg->is_visible ? 'Visible' : 'Hidden' }}</strong>
+                        </span>
+                        @can('pricing.manage')
+                            <a href="{{ route('admin.pricing.edit', $pkg) }}" class="inline-flex items-center gap-1.5 text-sm font-medium text-brand-600 hover:text-brand-800">
+                                <x-ui.icon name="pencil" class="size-4" /> Edit
+                            </a>
+                        @endcan
+                    </div>
                 </div>
-            </div>
+            @endforeach
         </div>
     </div>
-</div>
-@endsection
+</x-layouts.admin>

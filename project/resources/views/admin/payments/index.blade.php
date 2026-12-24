@@ -1,194 +1,130 @@
-@extends('layouts.admin')
-
-@section('styles')
-@include('admin.payments.partials.payment-styles')
-@endsection
-
-@section('content')
-<div class="content-area adm-pro">
-
-    @include('admin.partials.pro-hero', [
-        'icon' => 'fas fa-wallet',
-        'title' => __('CreativePay — Payments'),
-        'subtitle' => __('কাস্টমার পেমেন্ট রিভিউ ও ম্যানুয়াল Approve/Reject করুন'),
-        'breadcrumbs' => [
-            ['label' => __('Dashboard'), 'url' => route('admin.dashboard')],
-            ['label' => __('Payments'), 'url' => null],
-        ],
-    ])
-
-    @include('includes.admin.form-error')
-    @include('includes.admin.form-success')
-
-    @if(session('success'))
-        <div class="alert alert-success alert-dismissible fade show" role="alert">
-            {{ session('success') }}
-            <button type="button" class="close" data-dismiss="alert"><span>&times;</span></button>
-        </div>
-    @endif
-    @if(session('error'))
-        <div class="alert alert-danger alert-dismissible fade show" role="alert">
-            {{ session('error') }}
-            <button type="button" class="close" data-dismiss="alert"><span>&times;</span></button>
-        </div>
-    @endif
-
-    @include('admin.payments.partials.payment-nav')
-
-    <div class="pay-stats">
-        <div class="pay-stat">
-            <span class="pay-stat__icon pay-stat__icon--pending"><i class="fas fa-clock"></i></span>
-            <div class="pay-stat__body">
-                <span>{{ __('Pending') }}</span>
-                <strong>{{ $counts['pending'] }}</strong>
+<x-layouts.admin title="Payments">
+    <div class="mx-auto max-w-[84rem]">
+        <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+                <h1 class="text-2xl font-bold text-navy-900">Payments</h1>
+                <p class="mt-1 text-[0.9375rem] text-muted">Track customer transaction records, verification, and audit logs.</p>
             </div>
+            @can('payments.record')
+                <div>
+                    <x-ui.button :href="route('admin.payments.create')" icon="plus">Record Payment</x-ui.button>
+                </div>
+            @endcan
         </div>
-        <div class="pay-stat">
-            <span class="pay-stat__icon pay-stat__icon--completed"><i class="fas fa-check-circle"></i></span>
-            <div class="pay-stat__body">
-                <span>{{ __('Completed') }}</span>
-                <strong>{{ $counts['completed'] }}</strong>
-            </div>
-        </div>
-        <div class="pay-stat">
-            <span class="pay-stat__icon pay-stat__icon--failed"><i class="fas fa-times-circle"></i></span>
-            <div class="pay-stat__body">
-                <span>{{ __('Failed') }}</span>
-                <strong>{{ $counts['failed'] }}</strong>
-            </div>
-        </div>
-    </div>
 
-    <div class="pay-card">
-        <div class="pay-card__head">
-            <h3><i class="fas fa-list-ul"></i> {{ __('Payment Transactions') }}</h3>
+        {{-- Filters --}}
+        <div class="card mt-6 p-4">
+            <form method="GET" action="{{ route('admin.payments.index') }}" class="grid gap-4 sm:grid-cols-4">
+                <div class="sm:col-span-2">
+                    <input type="search" name="search" value="{{ request('search') }}" placeholder="Search transaction ref, order #, customer..." class="form-input w-full">
+                </div>
+                <div>
+                    <select name="status" class="form-input w-full">
+                        <option value="">All Statuses</option>
+                        @foreach ($statuses as $val => $lbl)
+                            <option value="{{ $val }}" @selected(request('status') === $val)>{{ $lbl }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div class="flex gap-2">
+                    <select name="method" class="form-input w-full">
+                        <option value="">All Methods</option>
+                        @foreach ($methods as $val => $lbl)
+                            <option value="{{ $val }}" @selected(request('method') === $val)>{{ $lbl }}</option>
+                        @endforeach
+                    </select>
+                    <x-ui.button type="submit" variant="secondary" size="sm">Filter</x-ui.button>
+                    @if (request()->hasAny(['search', 'status', 'method']))
+                        <a href="{{ route('admin.payments.index') }}" class="text-sm text-slate-500 self-center hover:text-navy-900">Clear</a>
+                    @endif
+                </div>
+            </form>
         </div>
-        <div class="pay-card__body">
-            <div class="pay-tabs">
-                <a href="?status=pending" class="pay-tab {{ $status === 'pending' ? 'is-active' : '' }}">
-                    {{ __('Pending') }} <span class="pay-tab__count">{{ $counts['pending'] }}</span>
-                </a>
-                <a href="?status=completed" class="pay-tab {{ $status === 'completed' ? 'is-active' : '' }}">
-                    {{ __('Completed') }} <span class="pay-tab__count">{{ $counts['completed'] }}</span>
-                </a>
-                <a href="?status=failed" class="pay-tab {{ $status === 'failed' ? 'is-active' : '' }}">
-                    {{ __('Failed') }} <span class="pay-tab__count">{{ $counts['failed'] }}</span>
-                </a>
-                <a href="?status=all" class="pay-tab {{ $status === 'all' ? 'is-active' : '' }}">
-                    {{ __('All') }}
-                </a>
-            </div>
 
-            <p class="pay-hint">
-                <i class="fas fa-info-circle"></i>
-                SMS মেথডে TrxID মিললে <strong>Approve</strong> করুন — অর্ডার Paid ও সার্ভিস Activate হবে। SMS লগ দেখতে উপরের <strong>SMS Logs</strong> ট্যাব ব্যবহার করুন।
-            </p>
-
-            <div class="table-responsiv px-1 pb-1">
-                <table class="table table-hover mb-0">
-                    <thead>
+        {{-- Table --}}
+        <div class="card mt-6 overflow-hidden">
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-sm">
+                    <thead class="bg-surface border-b border-line text-xs uppercase tracking-wider text-slate-500">
                         <tr>
-                            <th>{{ __('Invoice') }}</th>
-                            <th>{{ __('Customer') }}</th>
-                            <th>{{ __('Amount') }}</th>
-                            <th>{{ __('Method') }}</th>
-                            <th>{{ __('TrxID') }}</th>
-                            <th>{{ __('Status') }}</th>
-                            <th>{{ __('Date') }}</th>
-                            <th class="text-right">{{ __('Action') }}</th>
+                            <th class="px-6 py-3.5">Payment</th>
+                            <th class="px-6 py-3.5">Order</th>
+                            <th class="px-6 py-3.5">Customer</th>
+                            <th class="px-6 py-3.5">Method & Ref</th>
+                            <th class="px-6 py-3.5">Status</th>
+                            <th class="px-6 py-3.5">Recorded By</th>
+                            <th class="px-6 py-3.5 text-right">Actions</th>
                         </tr>
                     </thead>
-                    <tbody>
-                        @forelse($payments as $p)
-                        <tr>
-                            <td><span class="pay-code">{{ $p->invoice_id }}</span></td>
-                            <td>
-                                <div class="pay-customer">
-                                    <strong>{{ $p->full_name }}</strong>
-                                    @if($p->sender_number)
-                                        <small><i class="fas fa-phone-alt"></i> {{ $p->sender_number }}</small>
-                                    @endif
-                                    @if($p->email)
-                                        <small><i class="fas fa-envelope"></i> {{ $p->email }}</small>
-                                    @endif
-                                </div>
-                            </td>
-                            <td><span class="pay-amount">৳{{ number_format($p->amount, 0) }}</span></td>
-                            <td>
-                                <span class="pay-method">
-                                    <i class="fas fa-{{ ($p->payment_method ?? '') === 'sms' ? 'sms' : 'hand-holding-usd' }}"></i>
-                                    {{ ucfirst($p->payment_method ?? '-') }}
-                                </span>
-                            </td>
-                            <td>
-                                @if($p->transaction_id)
-                                    <span class="pay-code">{{ $p->transaction_id }}</span>
-                                @else
-                                    <span class="text-muted">—</span>
-                                @endif
-                            </td>
-                            <td>
-                                @if($p->status === 'pending')
-                                    <span class="pay-pill pay-pill--pending"><i class="fas fa-clock"></i> Pending</span>
-                                @elseif($p->status === 'completed')
-                                    <span class="pay-pill pay-pill--completed"><i class="fas fa-check"></i> Paid</span>
-                                @elseif($p->status === 'failed')
-                                    <span class="pay-pill pay-pill--failed"><i class="fas fa-times"></i> Failed</span>
-                                @else
-                                    <span class="pay-pill pay-pill--ignored">{{ ucfirst($p->status) }}</span>
-                                @endif
-                                @if($p->status === 'pending' && $p->admin_note)
-                                    <span class="pay-note">{{ $p->admin_note }}</span>
-                                @endif
-                            </td>
-                            <td>
-                                <span class="pay-date">
-                                    {{ $p->created_at->format('d M Y') }}
-                                    <small>{{ $p->created_at->format('H:i') }} · {{ $p->created_at->diffForHumans() }}</small>
-                                </span>
-                            </td>
-                            <td class="text-right">
-                                @if($p->status === 'pending' && $p->transaction_id)
-                                    <div class="pay-actions">
-                                        <form method="POST" action="{{ route('admin.payments.approve', $p->id) }}" class="d-inline"
-                                              onsubmit="return confirm('এই পেমেন্ট Approve করবেন? অর্ডার Paid ও সার্ভিস Activate হবে।');">
-                                            @csrf
-                                            <button type="submit" class="pay-act pay-act--approve">
-                                                <i class="fas fa-check"></i> Approve
-                                            </button>
-                                        </form>
-                                        <form method="POST" action="{{ route('admin.payments.reject', $p->id) }}" class="d-inline"
-                                              onsubmit="return confirm('এই পেমেন্ট Reject করবেন?');">
-                                            @csrf
-                                            <button type="submit" class="pay-act pay-act--reject">
-                                                <i class="fas fa-times"></i> Reject
-                                            </button>
-                                        </form>
-                                    </div>
-                                @else
-                                    <span class="text-muted">—</span>
-                                @endif
-                            </td>
-                        </tr>
+                    <tbody class="divide-y divide-line">
+                        @forelse ($payments as $payment)
+                            <tr class="hover:bg-surface/50">
+                                <td class="px-6 py-4 font-bold text-navy-900 whitespace-nowrap">
+                                    ৳{{ number_format($payment->amount) }}
+                                    <span class="block text-xs font-normal text-muted">{{ $payment->created_at->format('M d, Y h:i A') }}</span>
+                                </td>
+                                <td class="px-6 py-4 whitespace-nowrap">
+                                    <a href="{{ route('admin.orders.show', $payment->order) }}" class="font-medium text-brand-600 hover:underline">
+                                        {{ $payment->order?->order_number }}
+                                    </a>
+                                </td>
+                                <td class="px-6 py-4">
+                                    <div class="font-medium text-navy-900">{{ $payment->order?->customer?->name }}</div>
+                                    <div class="text-xs text-muted">{{ $payment->order?->customer?->phone }}</div>
+                                </td>
+                                <td class="px-6 py-4">
+                                    <div class="font-medium text-navy-900">{{ $payment->method->label() }}</div>
+                                    <div class="text-xs text-muted font-mono">{{ $payment->transaction_ref ?: 'None' }}</div>
+                                </td>
+                                <td class="px-6 py-4 whitespace-nowrap">
+                                    <x-ui.badge :tone="$payment->status->tone()">
+                                        {{ $payment->status->label() }}
+                                    </x-ui.badge>
+                                </td>
+                                <td class="px-6 py-4 text-xs text-muted whitespace-nowrap">
+                                    {{ $payment->recordedBy?->name ?? 'System' }}
+                                </td>
+                                <td class="px-6 py-4 text-right whitespace-nowrap">
+                                    @can('payments.verify')
+                                        @if ($payment->status->value === 'pending')
+                                            <div class="inline-flex items-center gap-2">
+                                                <form method="POST" action="{{ route('admin.payments.verify', $payment) }}">
+                                                    @csrf
+                                                    @method('PUT')
+                                                    <button type="submit" class="rounded-lg bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700 hover:bg-emerald-100">
+                                                        Verify
+                                                    </button>
+                                                </form>
+                                                <form method="POST" action="{{ route('admin.payments.reject', $payment) }}">
+                                                    @csrf
+                                                    @method('PUT')
+                                                    <button type="submit" class="rounded-lg bg-danger-50 px-2.5 py-1 text-xs font-semibold text-danger-700 hover:bg-danger-100">
+                                                        Reject
+                                                    </button>
+                                                </form>
+                                            </div>
+                                        @else
+                                            <span class="text-xs text-slate-400">Done</span>
+                                        @endif
+                                    @endcan
+                                </td>
+                            </tr>
                         @empty
-                        <tr>
-                            <td colspan="8">
-                                <div class="pay-empty">
-                                    <i class="fas fa-inbox d-block"></i>
-                                    <strong>{{ __('No payments found') }}</strong>
-                                    <small>{{ __('এই ফিল্টারে কোনো পেমেন্ট নেই') }}</small>
-                                </div>
-                            </td>
-                        </tr>
+                            <tr>
+                                <td colspan="7" class="px-6 py-12 text-center text-muted">
+                                    No payments recorded yet.
+                                </td>
+                            </tr>
                         @endforelse
                     </tbody>
                 </table>
             </div>
 
-            @if($payments->hasPages())
-                <div class="pay-pagination">{{ $payments->links() }}</div>
+            @if ($payments->hasPages())
+                <div class="border-t border-line p-4">
+                    {{ $payments->links() }}
+                </div>
             @endif
         </div>
     </div>
-</div>
-@endsection
+</x-layouts.admin>

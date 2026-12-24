@@ -3,217 +3,122 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\ActivityLog;
 use App\Models\Service;
-use App\Services\HomepageContentService;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Validator;
-use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
+use Illuminate\View\View;
 
 class ServiceController extends Controller
 {
-    // ১. সব সার্ভিস লিস্ট দেখার জন্য
-    public function index()
+    public function index(): View
     {
-        $services = Service::orderBy('id', 'desc')->get();
-        // সেকশন টেক্সট (টাইটেল ও সাব-টাইটেল) ডাটাবেস থেকে আনা
-        $section_text = DB::table('section_contents')->where('section_key', 'service_section')->first();
-        
-        return view('admin.service.index', compact('services', 'section_text'));
+        $services = Service::query()->orderBy('sort_order')->get();
+
+        return view('admin.services.index', [
+            'services' => $services,
+        ]);
     }
 
-    // ২. নতুন সার্ভিস তৈরির ফর্ম
-    public function create()
+    public function create(): View
     {
-        return view('admin.service.create');
+        return view('admin.services.create');
     }
 
-    // ৩. ডাটা সেভ করা
-    public function store(Request $request)
+    public function store(Request $request): RedirectResponse
     {
-        $rules = [
-            'title'       => 'required|max:191',
-            'description' => 'required',
-            'icon'        => 'required'
-        ];
+        $validated = $request->validate([
+            'title_en' => ['required', 'string', 'max:150'],
+            'title_bn' => ['nullable', 'string', 'max:150'],
+            'slug' => ['required', 'string', 'max:100', 'unique:services,slug'],
+            'icon' => ['nullable', 'string', 'max:40'],
+            'summary_en' => ['nullable', 'string', 'max:300'],
+            'summary_bn' => ['nullable', 'string', 'max:300'],
+            'description_en' => ['nullable', 'string'],
+            'description_bn' => ['nullable', 'string'],
+            'sort_order' => ['nullable', 'integer', 'min:0'],
+            'is_published' => ['nullable', 'boolean'],
+        ]);
 
-        $validator = Validator::make($request->all(), $rules);
+        $service = Service::create([
+            'title' => [
+                'en' => $validated['title_en'],
+                'bn' => $validated['title_bn'] ?: $validated['title_en'],
+            ],
+            'slug' => Str::slug($validated['slug']),
+            'icon' => ($validated['icon'] ?? null) ?: 'code',
+            'summary' => [
+                'en' => $validated['summary_en'] ?? '',
+                'bn' => ($validated['summary_bn'] ?? null) ?: ($validated['summary_en'] ?? ''),
+            ],
+            'description' => [
+                'en' => $validated['description_en'] ?? '',
+                'bn' => ($validated['description_bn'] ?? null) ?: ($validated['description_en'] ?? ''),
+            ],
+            'sort_order' => $validated['sort_order'] ?? 0,
+            'is_published' => $request->boolean('is_published', true),
+        ]);
 
-        if ($validator->fails()) {
-            return redirect()->back()->withErrors($validator)->withInput();
-        }
+        ActivityLog::record('service.create', "Created service {$service->slug}", $service);
 
-        Service::create($request->all());
-
-        return redirect()->route('admin.service.index')->with('success', 'নতুন সার্ভিস সফলভাবে যোগ হয়েছে।');
+        return redirect()->route('admin.services.index')->with('success', 'Service created successfully.');
     }
 
-    // ৪. এডিট ফর্ম
-    public function edit($id)
+    public function edit(Service $service): View
     {
-        $service = Service::findOrFail($id);
-        return view('admin.service.edit', compact('service'));
+        return view('admin.services.edit', [
+            'service' => $service,
+        ]);
     }
 
-    // ৫. আপডেট করা
-    public function update(Request $request, $id)
+    public function update(Request $request, Service $service): RedirectResponse
     {
-        $service = Service::findOrFail($id);
+        $validated = $request->validate([
+            'title_en' => ['required', 'string', 'max:150'],
+            'title_bn' => ['nullable', 'string', 'max:150'],
+            'slug' => ['required', 'string', 'max:100', Rule::unique('services', 'slug')->ignore($service->id)],
+            'icon' => ['nullable', 'string', 'max:40'],
+            'summary_en' => ['nullable', 'string', 'max:300'],
+            'summary_bn' => ['nullable', 'string', 'max:300'],
+            'description_en' => ['nullable', 'string'],
+            'description_bn' => ['nullable', 'string'],
+            'sort_order' => ['nullable', 'integer', 'min:0'],
+            'is_published' => ['nullable', 'boolean'],
+        ]);
 
-        $rules = [
-            'title'       => 'required|max:191',
-            'description' => 'required',
-            'icon'        => 'required'
-        ];
+        $service->update([
+            'title' => [
+                'en' => $validated['title_en'],
+                'bn' => $validated['title_bn'] ?: $validated['title_en'],
+            ],
+            'slug' => Str::slug($validated['slug']),
+            'icon' => ($validated['icon'] ?? null) ?: 'code',
+            'summary' => [
+                'en' => $validated['summary_en'] ?? '',
+                'bn' => ($validated['summary_bn'] ?? null) ?: ($validated['summary_en'] ?? ''),
+            ],
+            'description' => [
+                'en' => $validated['description_en'] ?? '',
+                'bn' => ($validated['description_bn'] ?? null) ?: ($validated['description_en'] ?? ''),
+            ],
+            'sort_order' => $validated['sort_order'] ?? 0,
+            'is_published' => $request->boolean('is_published', true),
+        ]);
 
-        $validator = Validator::make($request->all(), $rules);
+        ActivityLog::record('service.update', "Updated service {$service->slug}", $service);
 
-        if ($validator->fails()) {
-            return redirect()->back()->withErrors($validator)->withInput();
-        }
-
-        $service->update($request->all());
-
-        return redirect()->route('admin.service.index')->with('success', 'সার্ভিস সফলভাবে আপডেট হয়েছে।');
+        return redirect()->route('admin.services.index')->with('success', 'Service updated successfully.');
     }
 
-    // ৬. ডিলিট করা
-    public function destroy($id)
+    public function destroy(Service $service): RedirectResponse
     {
-        $service = Service::findOrFail($id);
+        $slug = $service->slug;
         $service->delete();
 
-        return redirect()->route('admin.service.index')->with('success', 'সার্ভিস সফলভাবে ডিলিট করা হয়েছে।');
-    }
+        ActivityLog::record('service.delete', "Deleted service {$slug}");
 
-    // --- সেকশন টেক্সট এডিট অপশন (Service Section Title) ---
-
-    public function editContent()
-    {
-        $content = DB::table('section_contents')->where('section_key', 'service_section')->first();
-        return view('admin.service.edit_content', compact('content'));
-    }
-
-    public function updateContent(Request $request)
-    {
-        $rules = ['title' => 'required|max:191', 'subtitle' => 'required|max:191'];
-        $validator = Validator::make($request->all(), $rules);
-
-        if ($validator->fails()) {
-            return redirect()->back()->withErrors($validator)->withInput();
-        }
-
-        DB::table('section_contents')->where('section_key', 'service_section')->update([
-            'title'      => $request->title,
-            'subtitle'   => $request->subtitle,
-            'updated_at' => now()
-        ]);
-
-        return redirect()->route('admin.service.index')->with('success', 'সেকশন টেক্সট সফলভাবে আপডেট হয়েছে।');
-    }
-
-    // --- নতুন যোগ করা মেথড (About Section Edit - আপনার অনলাইন ব্যবসার সহযোগী) ---
-
-    // ৯. About সেকশন এডিট পেজ
-    public function editAboutSection(HomepageContentService $homepage)
-    {
-        $data = DB::table('about_section_contents')->where('id', 1)->first();
-        $hero = $homepage->hero();
-
-        return view('admin.service.edit_about', compact('data', 'hero'));
-    }
-
-    public function updateAboutSection(Request $request, HomepageContentService $homepage)
-    {
-        $request->validate([
-            'title' => 'required',
-            'subtitle' => 'required',
-            'hero_badge' => 'nullable|max:191',
-            'mockup_type' => 'nullable|in:wireframe,image',
-        ]);
-
-        $stats = [];
-        foreach ($request->input('stat_value', []) as $i => $value) {
-            $value = trim((string) $value);
-            if ($value === '') {
-                continue;
-            }
-            $stats[] = [
-                'icon' => $request->input("stat_icon.$i", 'fas fa-check'),
-                'value' => $value,
-                'label' => $request->input("stat_label.$i", ''),
-            ];
-        }
-
-        $buttons = [];
-        foreach ($request->input('btn_text', []) as $i => $text) {
-            $text = trim((string) $text);
-            if ($text === '') {
-                continue;
-            }
-            $buttons[] = [
-                'text' => $text,
-                'url' => $request->input("btn_url.$i", '#'),
-                'style' => $request->input("btn_style.$i", 'primary'),
-                'icon' => $request->input("btn_icon.$i", ''),
-            ];
-        }
-
-        $categories = array_values(array_filter(array_map('trim', $request->input('mockup_categories', []))));
-
-        $products = [];
-        foreach ($request->input('product_price', []) as $i => $price) {
-            $price = trim((string) $price);
-            if ($price === '') {
-                continue;
-            }
-            $products[] = [
-                'badge' => $request->input("product_badge.$i", ''),
-                'badge_class' => $request->input("product_badge_class.$i", ''),
-                'price' => $price,
-                'rating' => $request->input("product_rating.$i", ''),
-            ];
-        }
-
-        $mockup = [
-            'type' => $request->input('mockup_type', 'wireframe'),
-            'float_1' => $request->input('mockup_float_1'),
-            'float_2' => $request->input('mockup_float_2'),
-            'float_3' => $request->input('mockup_float_3'),
-            'browser_url' => $request->input('mockup_browser_url'),
-            'search_placeholder' => $request->input('mockup_search_placeholder'),
-            'cart_count' => $request->input('mockup_cart_count'),
-            'sale_text' => $request->input('mockup_sale_text'),
-            'banner_btn' => $request->input('mockup_banner_btn'),
-            'categories' => $categories ?: $homepage->defaultHeroData()['mockup']['categories'],
-            'products' => $products ?: $homepage->defaultHeroData()['mockup']['products'],
-            'checkout_text' => $request->input('mockup_checkout_text'),
-            'checkout_btn' => $request->input('mockup_checkout_btn'),
-        ];
-
-        $data = [
-            'title' => $request->title,
-            'subtitle' => $request->subtitle,
-            'hero_badge' => $request->hero_badge,
-            'hero_data' => $homepage->encodeHeroData([
-                'stats' => $stats,
-                'buttons' => $buttons,
-                'mockup' => $mockup,
-            ]),
-            'updated_at' => now(),
-        ];
-
-        if ($request->hasFile('image')) {
-            admin_delete_image('assets/images/about', DB::table('about_section_contents')->where('id', 1)->value('image'));
-            $data['image'] = admin_upload_image($request->file('image'), 'assets/images/about');
-        }
-
-        if ($request->hasFile('hero_mockup_image')) {
-            admin_delete_image('assets/images/hero', DB::table('about_section_contents')->where('id', 1)->value('hero_mockup_image'));
-            $data['hero_mockup_image'] = admin_upload_image($request->file('hero_mockup_image'), 'assets/images/hero');
-        }
-
-        DB::table('about_section_contents')->where('id', 1)->update($data);
-
-        return redirect()->back()->with('success', 'হিরো ও About সেকশন সফলভাবে আপডেট হয়েছে।');
+        return redirect()->route('admin.services.index')->with('success', 'Service deleted successfully.');
     }
 }

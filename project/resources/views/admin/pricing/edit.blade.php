@@ -1,45 +1,62 @@
-@extends('layouts.admin')
-
-@section('styles')
-@include('admin.partials.frontend-setup-styles')
-@endsection
-
-@section('content')
-<div class="content-area adm-pro">
-    @include('admin.partials.pro-hero', [
-        'icon' => 'fas fa-tags', 'title' => __('Edit Pricing Plan'),
-        'breadcrumbs' => [
-            ['label' => __('Dashboard'), 'url' => route('admin.dashboard')],
-            ['label' => __('Pricing'), 'url' => route('admin.pricing.index')],
-            ['label' => __('Edit'), 'url' => null],
-        ],
-    ])
-    @include('includes.admin.form-error')
-    @include('includes.admin.form-success')
-
-    <div class="fe-card">
-        <div class="fe-card__head">
-            <h3><i class="fas fa-edit"></i> {{ __('Plan Details') }}</h3>
-            <a href="{{ route('admin.pricing.index') }}" class="fe-link-btn"><i class="fas fa-arrow-left"></i> {{ __('Back') }}</a>
+<x-layouts.admin title="Edit Package">
+    <div class="mx-auto max-w-2xl">
+        <div class="flex items-center justify-between">
+            <div>
+                <a href="{{ route('admin.pricing.index') }}" class="text-sm font-medium text-slate-500 hover:text-navy-900">← Back to pricing</a>
+                <h1 class="mt-1 text-2xl font-bold text-navy-900">Edit Package: {{ $package->name }}</h1>
+            </div>
         </div>
-        <div class="fe-card__body">
-            <form action="{{ route('admin.pricing.update', $data->id) }}" method="POST" class="adm-form">
-                @csrf @method('PUT')
-                <div class="adm-form__grid">
-                    <div class="adm-form__field"><label>{{ __('Plan Title') }} *</label><input type="text" class="input-field" name="title" value="{{ $data->title }}" required></div>
-                    <div class="adm-form__field"><label>{{ __('Price') }} *</label><input type="text" class="input-field" name="price" value="{{ $data->price }}" required></div>
-                    <div class="adm-form__field adm-form__field--full"><label>{{ __('Features') }} *</label><textarea class="input-field" name="features" rows="6" required>{{ $data->features }}</textarea><small>কমা (,) দিয়ে আলাদা করুন</small></div>
-                    <div class="adm-form__field adm-form__field--full"><label>{{ __('Order Link') }}</label><input type="url" class="input-field" name="order_link" value="{{ $data->order_link }}"></div>
-                    <div class="adm-form__field adm-form__field--full">
-                        <div class="custom-control custom-checkbox">
-                            <input type="checkbox" class="custom-control-input" id="is_featured" name="is_featured" value="1" {{ $data->is_featured == 1 ? 'checked' : '' }}>
-                            <label class="custom-control-label font-weight-bold" for="is_featured">{{ __('Highlight as Best Value?') }}</label>
-                        </div>
-                    </div>
+
+        <form method="POST" action="{{ route('admin.pricing.update', $package) }}" class="card mt-6 p-6 space-y-6">
+            @csrf
+            @method('PUT')
+
+            <div class="grid gap-6 sm:grid-cols-2">
+                <div>
+                    <label for="price" class="block text-sm font-medium text-navy-900">Price (BDT) *</label>
+                    <input id="price" type="number" name="price" value="{{ old('price', $package->price) }}" min="0" required class="form-input mt-1.5 w-full">
+                    @error('price') <p class="mt-1 text-xs text-danger-600">{{ $message }}</p> @enderror
                 </div>
-                <div class="fe-actions"><button class="fe-save" type="submit"><i class="fas fa-save"></i> {{ __('Update Plan') }}</button></div>
-            </form>
-        </div>
+                <div>
+                    <label for="compare_price" class="block text-sm font-medium text-navy-900">Compare Price (Optional)</label>
+                    <input id="compare_price" type="number" name="compare_price" value="{{ old('compare_price', $package->compare_price) }}" min="0" class="form-input mt-1.5 w-full">
+                    @error('compare_price') <p class="mt-1 text-xs text-danger-600">{{ $message }}</p> @enderror
+                </div>
+
+                <div class="sm:col-span-2">
+                    <label for="summary_en" class="block text-sm font-medium text-navy-900">Summary (English)</label>
+                    <input id="summary_en" type="text" name="summary_en" value="{{ old('summary_en', $package->getTranslation('summary', 'en', false)) }}" class="form-input mt-1.5 w-full">
+                </div>
+                <div class="sm:col-span-2">
+                    <label for="summary_bn" class="block text-sm font-medium text-navy-900">Summary (Bangla)</label>
+                    <input id="summary_bn" type="text" name="summary_bn" value="{{ old('summary_bn', $package->getTranslation('summary', 'bn', false)) }}" class="form-input mt-1.5 w-full">
+                </div>
+
+                <div>
+                    <label for="billing_note_en" class="block text-sm font-medium text-navy-900">Billing Note (English)</label>
+                    <input id="billing_note_en" type="text" name="billing_note_en" value="{{ old('billing_note_en', $package->getTranslation('billing_note', 'en', false)) }}" placeholder="e.g. one-time" class="form-input mt-1.5 w-full">
+                </div>
+                <div>
+                    <label for="billing_note_bn" class="block text-sm font-medium text-navy-900">Billing Note (Bangla)</label>
+                    <input id="billing_note_bn" type="text" name="billing_note_bn" value="{{ old('billing_note_bn', $package->getTranslation('billing_note', 'bn', false)) }}" placeholder="e.g. এককালীন" class="form-input mt-1.5 w-full">
+                </div>
+
+                <div class="sm:col-span-2 flex items-center gap-6">
+                    <label class="flex items-center gap-2 cursor-pointer">
+                        <input type="checkbox" name="is_highlighted" value="1" @checked(old('is_highlighted', $package->is_highlighted)) class="rounded border-slate-300 text-brand-600">
+                        <span class="text-sm font-medium text-navy-900">Highlight as Popular</span>
+                    </label>
+                    <label class="flex items-center gap-2 cursor-pointer">
+                        <input type="checkbox" name="is_visible" value="1" @checked(old('is_visible', $package->is_visible)) class="rounded border-slate-300 text-brand-600">
+                        <span class="text-sm font-medium text-navy-900">Visible on site</span>
+                    </label>
+                </div>
+            </div>
+
+            <div class="flex items-center justify-end gap-3 pt-4 border-t border-line">
+                <a href="{{ route('admin.pricing.index') }}" class="rounded-full px-4 py-2 text-sm font-medium text-slate-600 hover:bg-surface">Cancel</a>
+                <x-ui.button type="submit">Update Package</x-ui.button>
+            </div>
+        </form>
     </div>
-</div>
-@endsection
+</x-layouts.admin>

@@ -2,58 +2,79 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Factories\HasFactory;
+use App\Enums\OrderPaymentStatus;
+use App\Enums\OrderSource;
+use App\Enums\OrderStatus;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Order extends Model
 {
-    use HasFactory;
+    use SoftDeletes;
 
-    /**
-     * যে কলামগুলোতে ডাটা সেভ করার অনুমতি দেওয়া হয়েছে।
-     * এখানে description, payment_method এবং support_note নতুন যোগ করা হয়েছে।
-     */
-    protected $fillable = [
-        'customer_id',
-        'product_id',
-        'package_tier',
-        'domain_name',
-        'customer_email',
-        'customer_phone',
-        'trx_id',
-        'description',      // পণ্যের বিবরণ বা সাধারণ নোট
-        'support_note',     // সার্ভিস অ্যান্ড সাপোর্ট সংক্রান্ত নোট
-        'notes',            // গ্রাহকের স্পেশাল রিকোয়ারমেন্টস
-        'order_number',
-        'total_amount',
-        'paid_amount',
-        'payment_method',   // পেমেন্ট মাধ্যম (Cash, Bkash, etc.)
-        'due_amount',
-        'hash_token',
-        'status'            // Active, Pending, Processing, Completed, Cancelled
-    ];
+    protected $guarded = ['id'];
 
-    /**
-     * রিলেশনশিপ: প্রতিটি অর্ডার একজন নির্দিষ্ট কাস্টমারের আন্ডারে থাকে।
-     */
-    public function customer()
+    protected function casts(): array
+    {
+        return [
+            'source' => OrderSource::class,
+            'status' => OrderStatus::class,
+            'payment_status' => OrderPaymentStatus::class,
+            'subtotal' => 'integer',
+            'discount' => 'integer',
+            'total' => 'integer',
+            'confirmed_at' => 'datetime',
+            'delivered_at' => 'datetime',
+        ];
+    }
+
+    public static function newOrderNumber(): string
+    {
+        $year = now()->format('Y');
+        $count = self::withTrashed()->whereYear('created_at', $year)->count() + 1;
+
+        do {
+            $number = 'JT-'.$year.'-'.str_pad((string) $count, 4, '0', STR_PAD_LEFT);
+            $count++;
+        } while (self::withTrashed()->where('order_number', $number)->exists());
+
+        return $number;
+    }
+
+    protected static function booted(): void
+    {
+        static::creating(function (Order $order) {
+            if (empty($order->order_number)) {
+                $order->order_number = self::newOrderNumber();
+            }
+        });
+    }
+
+    public function customer(): BelongsTo
     {
         return $this->belongsTo(Customer::class);
     }
 
-    /**
-     * রিলেশনশিপ: ওয়েবসাইট প্রোডাক্ট/থিম
-     */
-    public function product()
+    public function items(): HasMany
     {
-        return $this->belongsTo(Product::class);
+        return $this->hasMany(OrderItem::class);
     }
 
-    /**
-     * ঐচ্ছিক: তারিখ ফরম্যাট করার জন্য হেল্পার (ব্লেড ফাইলে ব্যবহারের জন্য)
-     */
-    public function getFormattedDateAttribute()
+    public function payments(): HasMany
     {
-        return $this->created_at ? $this->created_at->format('d M, Y') : '';
+        return $this->hasMany(Payment::class);
+    }
+
+    public function installation(): HasOne
+    {
+        return $this->hasOne(Installation::class);
+    }
+
+    public function customRequests(): HasMany
+    {
+        return $this->hasMany(CustomRequest::class);
     }
 }

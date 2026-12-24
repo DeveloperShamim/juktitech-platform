@@ -2,13 +2,23 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Factories\HasFactory;
+use App\Models\Concerns\ClearsSiteContentCache;
 use Illuminate\Database\Eloquent\Model;
+use Spatie\Translatable\HasTranslations;
 
 class Service extends Model
 {
-    use HasFactory;
+    use ClearsSiteContentCache, HasTranslations;
 
-    protected $table = 'services';
-    protected $fillable = ['title', 'description', 'icon'];
+    protected $guarded = ['id'];
+
+    /** Fields stored in Bangla and English. */
+    public array $translatable = ['title', 'summary', 'description'];
+
+    protected function casts(): array
+    {
+        return [
+            'is_published' => 'boolean',
+        ];
+    }
 }

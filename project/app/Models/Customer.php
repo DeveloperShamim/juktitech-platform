@@ -2,37 +2,33 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Customer extends Model
 {
-    use HasFactory;
+    use SoftDeletes;
 
-    /**
-     * যে ফিল্ডগুলো ডাটাবেসে সেভ করা যাবে।
-     * এখানে 'user_id' যুক্ত করা হয়েছে রিলেশনশিপ মেইনটেইন করার জন্য।
-     */
-    protected $fillable = [
-        'user_id', 
-        'name',
-        'phone',
-        'address'
-    ];
+    protected $guarded = ['id'];
 
-    /**
-     * একজন কাস্টমার একটি ইউজার অ্যাকাউন্টের সাথে যুক্ত (Inverse Relationship)
-     */
-    public function user()
+    public function orders(): HasMany
     {
-        return $this->belongsTo(User::class, 'user_id', 'id');
+        return $this->hasMany(Order::class);
     }
 
-    /**
-     * একজন কাস্টমারের অনেকগুলো অর্ডার থাকতে পারে।
-     */
-    public function orders()
+    public function campaignApplications(): HasMany
     {
-        return $this->hasMany(Order::class, 'customer_id', 'id');
+        return $this->hasMany(CampaignApplication::class);
+    }
+
+    public function contactMessages(): HasMany
+    {
+        return $this->hasMany(ContactMessage::class);
+    }
+
+    public function customRequests(): HasMany
+    {
+        return $this->hasMany(CustomRequest::class);
     }
 }

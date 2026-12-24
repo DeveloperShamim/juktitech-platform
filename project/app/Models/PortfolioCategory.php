@@ -1,13 +1,23 @@
 <?php
+
 namespace App\Models;
+
+use App\Models\Concerns\ClearsSiteContentCache;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Spatie\Translatable\HasTranslations;
 
-class PortfolioCategory extends Model {
-    protected $table = 'portfolio_categories'; // টেবিলের নাম
-    public $timestamps = false; // আপনার টেবিলে created_at/updated_at নেই
-    protected $fillable = ['name', 'slug'];
+class PortfolioCategory extends Model
+{
+    use ClearsSiteContentCache, HasTranslations;
 
-    public function portfolios() {
-        return $this->hasMany(Portfolio::class, 'category_id');
+    protected $guarded = ['id'];
+
+    /** Fields stored in Bangla and English. */
+    public array $translatable = ['name'];
+
+    public function items(): HasMany
+    {
+        return $this->hasMany(PortfolioItem::class, 'category_id');
     }
 }

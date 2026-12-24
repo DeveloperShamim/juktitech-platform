@@ -3,137 +3,71 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Services\HomepageContentService;
+use App\Models\ActivityLog;
+use App\Models\Setting;
+use App\Support\HomeText;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
+use Illuminate\View\View;
 
+/** Admin > Website > Homepage: headings and text of the homepage sections, in English and Bangla. */
 class HomepageController extends Controller
 {
-    public function __construct(private HomepageContentService $homepage)
+    public function edit(): View
     {
-    }
-
-    public function sections()
-    {
-        $sections = $this->homepage->sections();
-        $labels = $this->sectionLabels();
-
-        return view('admin.homepage.sections', compact('sections', 'labels'));
-    }
-
-    public function updateSection(Request $request, string $key)
-    {
-        $allowed = array_keys($this->homepage->defaultSections());
-
-        if (!in_array($key, $allowed, true)) {
-            abort(404);
-        }
-
-        $request->validate([
-            'badge' => 'nullable|max:191',
-            'title' => 'required',
-            'description' => 'nullable',
+        return view('admin.homepage.edit', [
+            'sections' => HomeText::sections(),
         ]);
-
-        $extra = $this->buildExtraJson($request, $key);
-
-        $payload = [
-            'section_key' => $key,
-            'badge' => $request->badge,
-            'title' => $request->title,
-            'subtitle' => $request->description,
-            'description' => $request->description,
-            'extra_json' => json_encode($extra, JSON_UNESCAPED_UNICODE),
-            'updated_at' => now(),
-        ];
-
-        $exists = DB::table('section_contents')->where('section_key', $key)->exists();
-
-        if ($exists) {
-            DB::table('section_contents')->where('section_key', $key)->update($payload);
-        } else {
-            $payload['created_at'] = now();
-            DB::table('section_contents')->insert($payload);
-        }
-
-        return redirect()->route('admin.homepage.sections', ['tab' => $key])
-            ->with('success', 'সেকশন সফলভাবে আপডেট হয়েছে।');
     }
 
-    private function buildExtraJson(Request $request, string $key): array
+    public function update(Request $request): RedirectResponse
     {
-        if ($key === 'service_section') {
-            $highlights = [];
-            foreach ($request->input('highlight_text', []) as $i => $text) {
-                $text = trim((string) $text);
-                if ($text === '') {
-                    continue;
-                }
-                $highlights[] = [
-                    'icon' => $request->input("highlight_icon.$i", 'fas fa-check'),
-                    'text' => $text,
-                ];
+        $rules = [];
+        foreach (HomeText::fields() as $key => [, , $type]) {
+            $input = self::inputName($key);
+            $max = $type === 'text' ? 600 : 200;
+            if ($type === 'number') {
+                $rules[$input] = ['nullable', 'string', 'max:12'];
+            } else {
+                $rules["{$input}_en"] = ['nullable', 'string', 'max:'.$max];
+                $rules["{$input}_bn"] = ['nullable', 'string', 'max:'.$max];
             }
-
-            return ['highlights' => $highlights];
         }
+        $validated = $request->validate($rules);
 
-        if ($key === 'steps_section') {
-            $steps = [];
-            foreach ($request->input('step_title', []) as $i => $title) {
-                $title = trim((string) $title);
-                if ($title === '') {
-                    continue;
+        $texts = [];
+        foreach (HomeText::fields() as $key => [, , $type]) {
+            $input = self::inputName($key);
+            if ($type === 'number') {
+                $value = trim((string) ($validated[$input] ?? ''));
+                if ($value !== '') {
+                    $texts[$key] = ['en' => $value, 'bn' => $value];
                 }
-                $steps[] = [
-                    'num' => $request->input("step_num.$i", (string) ($i + 1)),
-                    'icon' => $request->input("step_icon.$i", 'fas fa-check'),
-                    'color' => $request->input("step_color.$i", 'is-purple'),
-                    'title' => $title,
-                    'desc' => $request->input("step_desc.$i", ''),
-                ];
+
+                continue;
             }
-
-            return ['steps' => $steps];
+            $value = array_filter([
+                'en' => trim((string) ($validated["{$input}_en"] ?? '')),
+                'bn' => trim((string) ($validated["{$input}_bn"] ?? '')),
+            ], 'strlen');
+            if ($value) {
+                $texts[$key] = $value;
+            }
         }
 
-        if ($key === 'portfolio_section') {
-            return [
-                'filter_all' => $request->input('filter_all', 'সকল'),
-                'more_text' => $request->input('more_text'),
-                'more_url' => $request->input('more_url'),
-            ];
-        }
+        Setting::updateOrCreate(
+            ['key' => HomeText::SETTING_KEY],
+            ['group' => 'home', 'value' => $texts, 'is_translatable' => false],
+        );
 
-        if ($key === 'team_section') {
-            return [
-                'more_text' => $request->input('more_text'),
-                'more_url' => $request->input('more_url'),
-            ];
-        }
+        ActivityLog::record('homepage.update', 'Updated homepage text');
 
-        if ($key === 'cta_section') {
-            return [
-                'call_text' => $request->input('call_text'),
-                'message_text' => $request->input('message_text'),
-            ];
-        }
-
-        return [];
+        return redirect()->route('admin.homepage.edit')->with('success', 'Homepage text saved. Empty fields use the built-in text.');
     }
 
-    private function sectionLabels(): array
+    /** Form field names cannot contain dots: "hero.headline" becomes "hero__headline". */
+    public static function inputName(string $key): string
     {
-        return [
-            'service_section' => 'সার্ভিস সেকশন',
-            'pricing_section' => 'প্রাইসিং সেকশন',
-            'choose_section' => 'Why Choose Us সেকশন',
-            'portfolio_section' => 'পোর্টফোলিও সেকশন',
-            'reviews_section' => 'রিভিউ সেকশন',
-            'steps_section' => '৩ ধাপ সেকশন',
-            'team_section' => 'টিম সেকশন',
-            'brands_section' => 'ব্র্যান্ড সেকশন',
-            'cta_section' => 'CTA সেকশন',
-        ];
+        return str_replace('.', '__', $key);
     }
 }
