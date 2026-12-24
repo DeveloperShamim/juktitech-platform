@@ -245,12 +245,16 @@
         transform: translateY(-0.375rem);
         box-shadow: 0 6px 14px rgb(13 13 20 / 0.05), 0 22px 42px -18px rgb(109 91 255 / 0.28);
     }
-    /* Selected-work cards stack only where a whole card fits on screen, so the next card
-       never slides over the buttons of the one before it. */
+    /* Selected-work cards stack only where a whole card fits on screen; smaller screens get a
+       plain list so a card never hides the buttons of the one before it. */
     @media (min-width: 1024px) and (min-height: 760px) {
         .stack-card {
             position: sticky;
             top: var(--card-top-lg);
+        }
+        /* Room to scroll before the next card arrives, so each card rests fully in view first. */
+        .stack-card:not(:last-child) {
+            margin-block-end: 30vh;
         }
     }
     /* Arrow that nudges diagonally when its group is hovered */
