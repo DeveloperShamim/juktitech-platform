@@ -1,4 +1,4 @@
-@props(['package', 'compact' => false])
+@props(['package', 'compact' => false, 'product' => null])
 @php
     $hot = $package['highlighted'];
     $hasMore = $compact && count($package['included']) > 5;
@@ -49,7 +49,7 @@
             </div>
         </div>
 
-        <a href="{{ lroute('checkout', ['slug' => $package['slug']]) }}"
+        <a href="{{ lroute('checkout', array_filter(['slug' => $package['slug'], 'product' => $product])) }}"
            @class([
                'mt-4 inline-flex w-full items-center justify-center gap-2 rounded-full px-4 py-3 text-sm font-semibold transition sm:mt-5',
                'bg-white text-brand-700 hover:bg-brand-50 shadow-sm' => $hot,

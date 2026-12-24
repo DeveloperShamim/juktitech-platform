@@ -127,12 +127,13 @@
                 </p>
             </div>
 
-            {{-- Stacked project cards: each card sticks a little lower than the one before,
-                 so scrolled-past cards fold into a strip that shows the website name. --}}
+            {{-- Stacked project cards: on wide, tall screens each card sticks a little lower than the
+                 one before. Smaller screens get a plain list (see .stack-card in app.css) so a card
+                 never covers the buttons of the one before it. --}}
             <div class="mt-8 space-y-4 sm:mt-14 sm:space-y-5 lg:space-y-8">
                 @foreach ($showcase as $i => $project)
-                    <article class="sticky top-[var(--card-top-sm)] overflow-hidden rounded-[1.5rem] p-4 shadow-[0_-12px_30px_-18px_rgb(23_24_26/0.25)] sm:rounded-[1.75rem] sm:p-7 lg:top-[var(--card-top-lg)] lg:px-10 lg:py-8"
-                             style="background-color: {{ $project['color'] ?? '#ffe5d5' }}; --card-top-sm: {{ 5.25 + $i * 2.25 }}rem; --card-top-lg: {{ 6.5 + $i * 3.75 }}rem;">
+                    <article class="stack-card overflow-hidden rounded-[1.5rem] p-4 shadow-[0_-12px_30px_-18px_rgb(23_24_26/0.25)] sm:rounded-[1.75rem] sm:p-7 lg:px-10 lg:py-8"
+                             style="background-color: {{ $project['color'] ?? '#ffe5d5' }}; --card-top-lg: {{ 6.5 + $i * 2.5 }}rem;">
                         <div class="grid grid-cols-1 gap-4 sm:gap-6 lg:grid-cols-[5fr_7fr] lg:items-center lg:gap-10">
                             <div class="flex min-w-0 flex-col">
                                 <p class="accent !text-navy-900 text-lg leading-snug font-semibold sm:text-2xl sm:leading-[2.25rem]">{{ __($project['strip']) }}</p>
@@ -219,7 +220,7 @@
                             <span class="icon-tile size-10 transition-colors duration-500 group-hover:bg-brand-600 group-hover:text-white sm:size-12"><x-ui.icon :name="$service['icon']" class="size-5 sm:size-6" /></span>
                             <span class="text-xs font-medium text-muted transition-colors duration-500 group-hover:text-brand-600 sm:text-sm">{{ str_pad((string) ($i + 1), 2, '0', STR_PAD_LEFT) }}</span>
                         </div>
-                        <h3 class="mt-4 text-sm leading-snug font-semibold sm:mt-auto sm:pt-10 sm:text-2xl">{{ $service['name'] }}</h3>
+                        <h3 class="mt-4 text-sm leading-snug font-semibold sm:mt-10 sm:text-2xl">{{ $service['name'] }}</h3>
                         <p class="mt-1.5 line-clamp-2 text-xs leading-relaxed text-muted sm:mt-2.5 sm:line-clamp-none sm:text-[0.9375rem]">{{ $service['summary'] }}</p>
                         <span class="absolute right-6 bottom-6 hidden size-10 translate-y-3 items-center justify-center rounded-full bg-brand-600 text-white opacity-0 transition duration-500 group-hover:translate-y-0 group-hover:opacity-100 sm:inline-flex" aria-hidden="true">
                             <x-ui.icon name="arrow-up-right" class="size-5" />
@@ -287,6 +288,21 @@
                     @foreach (array_values($products) as $i => $product)
                         <div class="h-full" data-reveal data-reveal-delay="{{ ($i % 3) * 90 }}"><x-site.product-card :product="$product" /></div>
                     @endforeach
+                    @if (count($products) % 3 !== 0)
+                        {{-- Fills the empty grid slot with a path for buyers who need a different kind of store. --}}
+                        <div @class(['h-full', 'md:col-span-2 lg:col-span-1' => count($products) % 2 === 0, 'lg:col-span-2' => count($products) % 3 === 1]) data-reveal data-reveal-delay="180">
+                            <article class="card flex h-full flex-col justify-between gap-8 overflow-hidden bg-gradient-to-br from-brand-600 to-brand-700 p-7 text-white sm:p-8">
+                                <div>
+                                    <span class="inline-flex size-12 items-center justify-center rounded-2xl bg-white/15"><x-ui.icon name="cart" class="size-6 text-white" /></span>
+                                    <h3 class="mt-6 text-2xl text-white">{{ __('Need a different kind of store?') }}</h3>
+                                    <p class="mt-3 text-[0.9375rem] leading-relaxed text-white/80">{{ __('Fashion, pharmacy, furniture or something else: we adapt a ready-made store to your products, or build one from scratch.') }}</p>
+                                </div>
+                                <div class="flex flex-wrap gap-2.5">
+                                    <x-ui.button :href="lroute('contact')" variant="light" icon="arrow-up-right">{{ __('Tell us what you sell') }}</x-ui.button>
+                                </div>
+                            </article>
+                        </div>
+                    @endif
                 </div>
             </div>
         </section>

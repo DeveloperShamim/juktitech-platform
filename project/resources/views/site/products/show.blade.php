@@ -42,18 +42,20 @@
                         </div>
                     @endif
 
+                    {{-- Buy first: the demo links are there to support the purchase, not compete with it. --}}
                     <div class="mt-7 flex flex-wrap items-center gap-3">
+                        @if ($product['starting_price'])
+                            <x-ui.button href="#packages" variant="primary" size="lg" icon="arrow-up-right">{{ app()->getLocale() === 'bn' ? 'এখনই অর্ডার করুন' : __('Buy Now') }}</x-ui.button>
+                        @endif
                         @if ($product['demo_url'])
-                            <x-ui.button :href="$product['demo_url']" size="lg" icon="external" external>{{ __('Live Demo') }}</x-ui.button>
+                            <x-ui.button :href="$product['demo_url']" variant="secondary" size="lg" icon="external" external>{{ __('Live Demo') }}</x-ui.button>
                         @endif
                         @if (! empty($product['admin_demo_url']))
                             <x-ui.button :href="$product['admin_demo_url']" variant="secondary" size="lg" icon="external" external>{{ __('Admin Panel') }}</x-ui.button>
                         @endif
-                        @if ($product['starting_price'])
-                            <x-ui.button href="#packages" variant="primary" size="lg" icon="arrow-up-right">{{ app()->getLocale() === 'bn' ? 'এখনই অর্ডার করুন' : __('Buy Now') }}</x-ui.button>
-                        @else
+                        @unless ($product['starting_price'])
                             <x-ui.button :href="lroute('contact')" :variant="$product['demo_url'] ? 'secondary' : 'primary'" size="lg">{{ __('Request Quote') }}</x-ui.button>
-                        @endif
+                        @endunless
                     </div>
 
                     @if (count($product['tags']))
@@ -240,7 +242,7 @@
             <div class="container-site">
                 <x-site.section-heading :eyebrow="__('Package options')" :title="__('Choose how much we do for you')" :text="__('One-time prices. Domain, hosting and third-party service charges are separate.')" />
                 <div class="mt-10 sm:mt-14">
-                    <x-site.packages-showcase :packages="$packages" />
+                    <x-site.packages-showcase :packages="$packages" :product="$product['slug']" />
                 </div>
                 <p class="mt-10 text-center text-[0.9375rem] text-muted">
                     {{ __('Need a detailed comparison?') }} <a href="{{ lroute('pricing') }}" class="font-semibold text-brand-600 hover:text-brand-700">{{ __('See full pricing') }}</a>

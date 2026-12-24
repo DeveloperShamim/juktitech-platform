@@ -178,8 +178,8 @@ class LiveSyncSeeder extends Seeder
             [
                 'category_id' => $categoryId,
                 'name' => [
-                    'en' => 'Grocery & Organic Food E-commerce',
-                    'bn' => 'গ্রোসারি ও অর্গানিক ফুড ই-কমার্স',
+                    'en' => 'Ghorer Bazar Grocery Store',
+                    'bn' => 'ঘরের বাজার গ্রোসারি স্টোর',
                 ],
                 'short_description' => [
                     'en' => 'A ready-made online grocery and organic food store built on Laravel with offer zones, best-sellers, cash on delivery, and courier management.',

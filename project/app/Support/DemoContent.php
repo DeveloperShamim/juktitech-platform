@@ -158,7 +158,6 @@ class DemoContent
                 'Database' => 'MySQL',
                 'Hosting' => 'cPanel shared hosting or VPS with PHP and MySQL',
                 'Delivery' => 'Source code and installation documentation',
-                'License' => 'Shown here once configured in admin',
             ],
         ]) + ['faqs' => array_slice(self::faqs(), 0, 4)];
     }

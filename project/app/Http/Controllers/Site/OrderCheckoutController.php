@@ -15,8 +15,10 @@ use App\Models\Installation;
 use App\Models\Order;
 use App\Models\Payment;
 use App\Models\PricingPackage;
+use App\Models\Product;
 use App\Models\Setting;
 use App\Services\ServerTracking;
+use App\Support\SiteContent;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -28,7 +30,7 @@ class OrderCheckoutController extends Controller
     /** Session key holding the order numbers this visitor placed. */
     public const SESSION_ORDERS = 'checkout.orders';
 
-    public function show(string $slug): View
+    public function show(Request $request, string $slug): View
     {
         $package = PricingPackage::query()
             ->where('slug', $slug)
@@ -41,9 +43,15 @@ class OrderCheckoutController extends Controller
             ->orderBy('sort_order')
             ->get();
 
+        $stores = self::stores();
+        $selectedStore = collect($stores)->firstWhere('slug', (string) $request->query('product'))['slug']
+            ?? (count($stores) === 1 ? $stores[0]['slug'] : null);
+
         return view('site.checkout', [
             'package' => $package,
             'allPackages' => $allPackages,
+            'stores' => $stores,
+            'selectedStore' => old('product', $selectedStore),
             'phone' => Setting::get('contact.phone') ?: config('site.contact.phone'),
             'whatsapp' => Setting::get('contact.whatsapp') ?: config('site.contact.whatsapp'),
         ]);
@@ -62,6 +70,8 @@ class OrderCheckoutController extends Controller
             return redirect()->to(lroute('home'));
         }
 
+        $stores = self::stores();
+
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:100'],
             'phone' => ['required', 'string', 'min:10', 'max:20'],
@@ -72,11 +82,19 @@ class OrderCheckoutController extends Controller
             'transaction_ref' => ['nullable', 'required_if:payment_option,bkash,nagad', 'string', 'max:100'],
             'sender_number' => ['nullable', 'string', 'max:30'],
             'notes' => ['nullable', 'string', 'max:1500'],
+            'product' => [count($stores) > 1 ? 'required' : 'nullable', Rule::in(array_column($stores, 'slug'))],
         ], [
+            'product.required' => __('Please choose which store you want.'),
             'transaction_ref.required_if' => __('Please enter your bKash or Nagad Transaction ID (TrxID), or choose "Confirm Order First".'),
         ]);
 
-        $order = DB::transaction(function () use ($validated, $package) {
+        // The packages are shared by every ready-made store, so the buyer picks the store here.
+        $store = ! empty($validated['product'])
+            ? Product::query()->published()->where('slug', $validated['product'])->first()
+            : null;
+        $productId = $store?->id ?? $package->product_id;
+
+        $order = DB::transaction(function () use ($validated, $package, $store, $productId) {
             $phone = trim($validated['phone']);
 
             $email = ! empty($validated['email']) ? trim($validated['email']) : null;
@@ -104,6 +122,7 @@ class OrderCheckoutController extends Controller
 
             $price = (int) $package->price;
             $scopeParts = array_filter([
+                $store ? 'Store: '.$store->getTranslation('name', 'en') : null,
                 'Package: '.$package->getTranslation('name', 'en'),
                 $customer->wasRecentlyCreated ? null : 'Submitted as: '.implode(', ', $submitted),
                 $domainName ? 'Domain: '.$domainName : null,
@@ -124,9 +143,9 @@ class OrderCheckoutController extends Controller
             ]);
 
             $order->items()->create([
-                'product_id' => $package->product_id,
+                'product_id' => $productId,
                 'package_id' => $package->id,
-                'description' => $package->getTranslation('name', 'en').' Package',
+                'description' => ($store ? $store->getTranslation('name', 'en').' · ' : '').$package->getTranslation('name', 'en').' Package',
                 'quantity' => 1,
                 'unit_price' => $price,
                 'line_total' => $price,
@@ -134,7 +153,7 @@ class OrderCheckoutController extends Controller
 
             Installation::create([
                 'order_id' => $order->id,
-                'product_id' => $package->product_id,
+                'product_id' => $productId,
             ]);
 
             if ($validated['payment_option'] !== 'pay_later' && ! empty($validated['transaction_ref'])) {
@@ -182,6 +201,16 @@ class OrderCheckoutController extends Controller
                 'content_ids' => [(string) $package->id],
                 'value' => (float) $order->total,
             ]);
+    }
+
+    /**
+     * Ready-made stores a buyer can order with a package: published products that have a price.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private static function stores(): array
+    {
+        return array_values(array_filter(SiteContent::products(), fn (array $p) => ! empty($p['starting_price']) && empty($p['sample'])));
     }
 
     public function confirmed(Request $request, string $orderNumber): View

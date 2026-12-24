@@ -7,6 +7,7 @@ use App\Enums\PaymentStatus;
 use App\Models\Customer;
 use App\Models\Order;
 use App\Models\PricingPackage;
+use App\Models\Product;
 use App\Models\Setting;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
@@ -67,6 +68,7 @@ class BuyNowCheckoutTest extends TestCase
             'business_name' => 'Vantor BD',
             'domain_name' => 'vantorbd.com',
             'payment_option' => 'bkash',
+            'product' => 'ecommerce-software',
             'sender_number' => '01711223344',
             'transaction_ref' => 'BKA99887766',
             'notes' => 'Need fast delivery',
@@ -106,6 +108,7 @@ class BuyNowCheckoutTest extends TestCase
             'phone' => '01811223344',
             'business_name' => 'Tanvir Mart',
             'payment_option' => 'pay_later',
+            'product' => 'ecommerce-software',
         ])->assertRedirect();
 
         $order = Order::query()->with('payments')->first();
@@ -122,6 +125,7 @@ class BuyNowCheckoutTest extends TestCase
             'phone' => '01711223344',
             'business_name' => 'Vantor BD',
             'payment_option' => 'pay_later',
+            'product' => 'ecommerce-software',
         ])->assertRedirect();
 
         $order = Order::query()->firstOrFail();
@@ -149,6 +153,7 @@ class BuyNowCheckoutTest extends TestCase
             'email' => 'attacker@example.com',
             'business_name' => 'Fake Shop',
             'payment_option' => 'pay_later',
+            'product' => 'ecommerce-software',
         ])->assertRedirect();
 
         $customer->refresh();
@@ -167,5 +172,68 @@ class BuyNowCheckoutTest extends TestCase
             ->assertHeader('X-Frame-Options', 'SAMEORIGIN')
             ->assertHeader('X-Content-Type-Options', 'nosniff')
             ->assertHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+    }
+
+    /** Two ready-made stores share the same packages, like Vantor and Ghorer Bazar on the live site. */
+    private function seedStores(PricingPackage $package): array
+    {
+        $vantor = Product::updateOrCreate(['slug' => 'ecommerce-software'], ['name' => ['en' => 'Vantor Gadget Store', 'bn' => 'ভ্যান্টর গ্যাজেট স্টোর'], 'starting_price' => 5000, 'status' => 'published', 'sort_order' => 1]);
+        $grocery = Product::updateOrCreate(['slug' => 'grocery-organic-ecommerce'], ['name' => ['en' => 'Ghorer Bazar Grocery Store', 'bn' => 'ঘরের বাজার গ্রোসারি স্টোর'], 'starting_price' => 5000, 'status' => 'published', 'sort_order' => 2]);
+        $package->update(['product_id' => $vantor->id]);
+
+        return [$vantor, $grocery];
+    }
+
+    public function test_checkout_asks_which_store_and_preselects_the_one_from_the_product_page(): void
+    {
+        $pkg = $this->seedPackage();
+        [, $grocery] = $this->seedStores($pkg);
+
+        $this->get('/order/'.$pkg->slug)
+            ->assertOk()
+            ->assertSee('Choose your store')
+            ->assertSee('Vantor Gadget Store')
+            ->assertSee('Ghorer Bazar Grocery Store')
+            ->assertDontSee('value="grocery-organic-ecommerce" class="peer sr-only" required checked', false);
+
+        $this->get('/order/'.$pkg->slug.'?product='.$grocery->slug)
+            ->assertOk()
+            ->assertSee('value="grocery-organic-ecommerce" class="peer sr-only" required checked', false);
+
+        $this->get('/bn/order/'.$pkg->slug)->assertOk()->assertSee('কোন স্টোরটি চান?');
+    }
+
+    public function test_order_records_the_chosen_store(): void
+    {
+        $pkg = $this->seedPackage();
+        [, $grocery] = $this->seedStores($pkg);
+
+        $this->post('/order/'.$pkg->slug, [
+            'name' => 'Tanvir Hasan',
+            'phone' => '01811223344',
+            'business_name' => 'Tanvir Mart',
+            'payment_option' => 'pay_later',
+            'product' => $grocery->slug,
+        ])->assertRedirect();
+
+        $order = Order::query()->with(['items', 'installation'])->first();
+        $this->assertSame($grocery->id, $order->items->first()->product_id);
+        $this->assertSame($grocery->id, $order->installation->product_id);
+        $this->assertStringContainsString('Store: Ghorer Bazar Grocery Store', $order->scope_notes);
+    }
+
+    public function test_order_needs_a_store_when_there_is_more_than_one(): void
+    {
+        $pkg = $this->seedPackage();
+        $this->seedStores($pkg);
+
+        $this->post('/order/'.$pkg->slug, [
+            'name' => 'Tanvir Hasan',
+            'phone' => '01811223344',
+            'business_name' => 'Tanvir Mart',
+            'payment_option' => 'pay_later',
+        ])->assertSessionHasErrors('product');
+
+        $this->assertSame(0, Order::query()->count());
     }
 }

@@ -1,4 +1,4 @@
-@props(['packages', 'compact' => false])
+@props(['packages', 'compact' => false, 'product' => null])
 @php
     $packagesList = array_values($packages);
     $defaultIndex = collect($packagesList)->search(fn ($p) => ! empty($p['highlighted']));
@@ -40,7 +40,7 @@
         <div class="mt-3">
             @foreach ($packagesList as $i => $package)
                 <div x-show="active === {{ $i }}" @if ($i !== $defaultIndex) x-cloak @endif>
-                    <x-site.package-card :package="$package" :compact="$compact" />
+                    <x-site.package-card :package="$package" :compact="$compact" :product="$product" />
                 </div>
             @endforeach
         </div>
@@ -50,7 +50,7 @@
     <div class="hidden md:grid md:auto-rows-fr md:grid-cols-3 md:items-stretch md:gap-4 lg:gap-6">
         @foreach ($packagesList as $i => $package)
             <div class="grid h-full" data-reveal data-reveal-delay="{{ $i * 90 }}">
-                <x-site.package-card :package="$package" :compact="$compact" />
+                <x-site.package-card :package="$package" :compact="$compact" :product="$product" />
             </div>
         @endforeach
     </div>

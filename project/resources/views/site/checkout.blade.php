@@ -43,7 +43,7 @@
                 <div class="mb-5 flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar sm:mb-6 sm:flex-wrap sm:overflow-visible sm:pb-0">
                     <span class="shrink-0 text-xs font-semibold tracking-wide text-muted uppercase">{{ $isBn ? 'প্যাকেজ:' : 'Package:' }}</span>
                     @foreach ($allPackages as $p)
-                        <a href="{{ lroute('checkout', ['slug' => $p->slug]) }}"
+                        <a href="{{ lroute('checkout', array_filter(['slug' => $p->slug, 'product' => $selectedStore])) }}"
                            @class([
                                'inline-flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition',
                                'bg-brand-600 text-white shadow-sm' => $p->id === $package->id,
@@ -100,10 +100,43 @@
                         {{-- Honeypot --}}
                         <input type="text" name="company_website" value="" class="hidden" tabindex="-1" autocomplete="off">
 
-                        {{-- 1. Customer Information --}}
+                        @php($n = count($stores) > 1 ? 1 : 0)
+                        @if (count($stores) > 1)
+                            {{-- 1. Store: the packages are the same for every ready-made store, so ask which one. --}}
+                            <fieldset>
+                                <legend class="text-sm font-bold tracking-wide text-navy-900 uppercase">
+                                    {{ $isBn ? '১. কোন স্টোরটি চান?' : '1. Choose your store' }} <span class="text-danger-600">*</span>
+                                </legend>
+                                <div class="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                                    @foreach ($stores as $store)
+                                        <label class="group relative flex cursor-pointer items-center gap-3 rounded-2xl bg-white p-3 ring-1 ring-line transition hover:ring-brand-300 has-[:checked]:bg-brand-50 has-[:checked]:ring-2 has-[:checked]:ring-brand-600">
+                                            <input type="radio" name="product" value="{{ $store['slug'] }}" class="peer sr-only" required @checked($selectedStore === $store['slug'])>
+                                            <span class="block h-14 w-20 shrink-0 overflow-hidden rounded-lg bg-surface ring-1 ring-line/70">
+                                                @if (! empty($store['image_small']))
+                                                    <img src="{{ asset($store['image_small']) }}" alt="" loading="lazy" class="size-full object-cover object-top">
+                                                @endif
+                                            </span>
+                                            <span class="min-w-0 flex-1">
+                                                <span class="block text-sm font-semibold leading-snug text-navy-900">{{ $store['name'] }}</span>
+                                                @if (! empty($store['demo_url']))
+                                                    <a href="{{ $store['demo_url'] }}" target="_blank" rel="noopener" class="mt-0.5 inline-flex items-center gap-1 text-xs font-medium text-brand-600 hover:text-brand-700">
+                                                        {{ __('Live Demo') }} <x-ui.icon name="external" class="size-3.5" />
+                                                    </a>
+                                                @endif
+                                            </span>
+                                            <span class="inline-flex size-5 shrink-0 items-center justify-center rounded-full ring-1 ring-line peer-checked:bg-brand-600 peer-checked:ring-brand-600" aria-hidden="true">
+                                                <x-ui.icon name="check" class="size-3 text-white" />
+                                            </span>
+                                        </label>
+                                    @endforeach
+                                </div>
+                            </fieldset>
+                        @endif
+
+                        {{-- Customer Information --}}
                         <div>
                             <h2 class="text-sm font-bold tracking-wide text-navy-900 uppercase">
-                                {{ $isBn ? '১. আপনার তথ্য' : '1. Your Information' }}
+                                {{ $isBn ? ['১', '২'][$n].'. আপনার তথ্য' : ($n + 1).'. Your Information' }}
                             </h2>
                             <div class="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
                                 <div>
@@ -156,7 +189,7 @@
                         {{-- 2. Payment Method --}}
                         <div class="border-t border-line pt-6">
                             <h2 class="text-sm font-bold tracking-wide text-navy-900 uppercase">
-                                {{ $isBn ? '২. পেমেন্ট মাধ্যম' : '2. Payment Option' }}
+                                {{ $isBn ? ['২', '৩'][$n].'. পেমেন্ট মাধ্যম' : ($n + 2).'. Payment Option' }}
                             </h2>
 
                             <div class="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">

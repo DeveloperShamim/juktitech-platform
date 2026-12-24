@@ -62,7 +62,11 @@ class SiteContent
                 'features' => $product->features->where('kind', 'feature')->values()
                     ->map(fn ($f) => ['icon' => $f->icon ?: 'check', 'title' => $f->title, 'text' => $f->description])->all(),
                 'benefits' => $product->features->where('kind', 'benefit')->pluck('title')->values()->all(),
-                'tech' => $product->tech_info ?: [],
+                // Skip the seeded "set this in admin" placeholder so it never shows to buyers.
+                'tech' => array_filter(
+                    (array) ($product->tech_info ?: []),
+                    fn ($value) => filled($value) && $value !== 'Shown here once configured in admin'
+                ),
                 'faqs' => array_slice(self::faqs(), 0, 4),
             ];
         });
