@@ -8,7 +8,8 @@ use App\Enums\OrderStatus;
 use App\Enums\PaymentMethod;
 use App\Enums\PaymentStatus;
 use App\Http\Controllers\Controller;
-use App\Jobs\SendServerPurchaseEvent;
+use App\Jobs\SendAdminAlert;
+use App\Jobs\SendServerLeadEvent;
 use App\Models\ActivityLog;
 use App\Models\Customer;
 use App\Models\Installation;
@@ -94,7 +95,9 @@ class OrderCheckoutController extends Controller
             : null;
         $productId = $store?->id ?? $package->product_id;
 
-        $order = DB::transaction(function () use ($validated, $package, $store, $productId) {
+        $tracking = ServerTracking::context($request);
+
+        $order = DB::transaction(function () use ($validated, $package, $store, $productId, $tracking) {
             $phone = trim($validated['phone']);
 
             $email = ! empty($validated['email']) ? trim($validated['email']) : null;
@@ -140,6 +143,7 @@ class OrderCheckoutController extends Controller
                 'total' => $price,
                 'scope_notes' => implode(' | ', $scopeParts),
                 'customer_message' => $notes,
+                'tracking' => $tracking,
             ]);
 
             $order->items()->create([
@@ -186,18 +190,42 @@ class OrderCheckoutController extends Controller
             $order
         );
 
-        SendServerPurchaseEvent::dispatchAfterResponse($order->id, ServerTracking::context($request));
+        // The sale itself is reported once the payment is verified (see Order::booted).
+        // Placing the order counts as a lead, sent from the server and the browser with one event ID.
+        $eventId = 'lead-order-'.$order->order_number;
+        SendServerLeadEvent::dispatchAfterResponse(
+            $eventId,
+            [
+                'name' => $order->customer?->name,
+                'email' => $order->customer?->email,
+                'phone' => $order->customer?->phone,
+                'source' => 'Order placed: '.$package->getTranslation('name', 'en').' Package',
+                'category' => 'order',
+                'value' => (float) $order->total,
+                'external_id' => 'customer-'.$order->customer_id,
+            ],
+            $tracking,
+        );
+        SendAdminAlert::dispatchAfterResponse(
+            "New order {$order->order_number}: ৳".number_format($order->total),
+            array_filter([
+                'Package: '.$package->getTranslation('name', 'en'),
+                'Customer: '.$order->customer?->name.' ('.$order->customer?->phone.')',
+                'Payment: '.$validated['payment_option'].(! empty($validated['transaction_ref']) ? ' TrxID '.$validated['transaction_ref'] : ''),
+                ($tracking['utm_source'] ?? '') !== '' ? 'Source: '.$tracking['utm_source'].' / '.($tracking['utm_campaign'] ?? '') : null,
+            ]),
+            route('admin.orders.show', $order),
+        );
 
         // Only the browser that placed the order may open its confirmation page.
         $request->session()->push(self::SESSION_ORDERS, $order->order_number);
 
         return redirect()
             ->to(lroute('checkout.confirmed', ['orderNumber' => $order->order_number]))
-            ->with('tracking_purchase_event', [
-                'event_id' => ServerTracking::purchaseEventId($order),
-                'transaction_id' => $order->order_number,
+            ->with('tracking_lead_event', [
+                'event_id' => $eventId,
                 'content_name' => $package->getTranslation('name', 'en').' Package',
-                'content_category' => 'package',
+                'content_category' => 'order',
                 'content_ids' => [(string) $package->id],
                 'value' => (float) $order->total,
             ]);

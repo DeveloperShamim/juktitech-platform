@@ -35,4 +35,14 @@ return [
         ],
     ],
 
+    // New order, lead and message alerts (App\Services\AdminAlerts).
+    'alerts' => [
+        'email' => env('ALERT_EMAIL'),
+    ],
+
+    'telegram' => [
+        'bot_token' => env('TELEGRAM_BOT_TOKEN'),
+        'chat_id' => env('TELEGRAM_CHAT_ID'),
+    ],
+
 ];

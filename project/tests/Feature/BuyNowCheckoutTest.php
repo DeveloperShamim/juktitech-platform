@@ -9,6 +9,8 @@ use App\Models\Order;
 use App\Models\PricingPackage;
 use App\Models\Product;
 use App\Models\Setting;
+use App\Models\User;
+use Database\Seeders\RolesAndPermissionsSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
@@ -92,11 +94,14 @@ class BuyNowCheckoutTest extends TestCase
             ->assertSee($order->order_number)
             ->assertSee('Rafi Ahmed');
 
+        // Placing the order is a lead. The sale is only reported once the payment is verified.
         Http::assertSent(function ($request) use ($order) {
             return str_contains($request->url(), 'graph.facebook.com/v21.0/123456789012345/events')
-                && ($request->data()['data'][0]['event_name'] ?? null) === 'Purchase'
-                && ($request->data()['data'][0]['event_id'] ?? null) === 'purchase-'.$order->order_number;
+                && ($request->data()['data'][0]['event_name'] ?? null) === 'Lead'
+                && ($request->data()['data'][0]['event_id'] ?? null) === 'lead-order-'.$order->order_number;
         });
+        Http::assertNotSent(fn ($request) => ($request->data()['data'][0]['event_name'] ?? null) === 'Purchase');
+        $this->assertNull($order->purchase_tracked_at);
     }
 
     public function test_buy_now_pay_later_creates_order_without_payment_record(): void
@@ -235,5 +240,65 @@ class BuyNowCheckoutTest extends TestCase
         ])->assertSessionHasErrors('product');
 
         $this->assertSame(0, Order::query()->count());
+    }
+
+    public function test_purchase_is_reported_once_when_the_payment_is_verified(): void
+    {
+        Http::fake([
+            'https://graph.facebook.com/*' => Http::response(['events_received' => 1], 200),
+        ]);
+        Setting::updateOrCreate(['key' => 'tracking.meta_pixel_id'], ['group' => 'tracking', 'value' => '123456789012345']);
+        Setting::updateOrCreate(['key' => 'tracking.meta_capi_token'], ['group' => 'tracking', 'value' => 'EAAB-test-token']);
+        Cache::forget(Setting::CACHE_KEY);
+        $this->seed(RolesAndPermissionsSeeder::class);
+        $pkg = $this->seedPackage();
+
+        $this->withCookie('_fbp', 'fb.1.1700000000000.123456789')
+            ->get('/?utm_source=facebook&utm_campaign=winter&fbclid=AbCdEfGhIjKlMnOp');
+        $this->withCookie('_fbp', 'fb.1.1700000000000.123456789')->post('/order/'.$pkg->slug, [
+            'name' => 'Rafi Ahmed',
+            'phone' => '01711223344',
+            'business_name' => 'Vantor BD',
+            'payment_option' => 'bkash',
+            'transaction_ref' => 'BKA11',
+        ])->assertRedirect();
+
+        $order = Order::query()->with('payments')->firstOrFail();
+        $this->assertSame('facebook', $order->tracking['utm_source']);
+        $this->assertStringEndsWith('.AbCdEfGhIjKlMnOp', $order->tracking['fbc']);
+        Http::assertNotSent(fn ($request) => ($request->data()['data'][0]['event_name'] ?? null) === 'Purchase');
+
+        $admin = User::factory()->create()->assignRole(User::SUPER_ADMIN);
+        $this->actingAs($admin)->put('/admin/payments/'.$order->payments->first()->id.'/verify')->assertRedirect();
+        // Verifying again (or editing the order later) must not report the sale twice.
+        $this->actingAs($admin)->put('/admin/payments/'.$order->payments->first()->id.'/verify')->assertRedirect();
+
+        $purchases = Http::recorded(fn ($request) => ($request->data()['data'][0]['event_name'] ?? null) === 'Purchase');
+        $this->assertCount(1, $purchases);
+        $event = $purchases[0][0]->data()['data'][0];
+        $this->assertSame('purchase-'.$order->order_number, $event['event_id']);
+        $this->assertSame(5000.0, $event['custom_data']['value']);
+        $this->assertSame('fb.1.1700000000000.123456789', $event['user_data']['fbp']);
+        $this->assertNotNull($order->fresh()->purchase_tracked_at);
+    }
+
+    public function test_new_order_sends_an_admin_alert_email(): void
+    {
+        config(['services.alerts.email' => 'owner@example.com']);
+        $pkg = $this->seedPackage();
+
+        $this->post('/order/'.$pkg->slug, [
+            'name' => 'Rafi Ahmed',
+            'phone' => '01711223344',
+            'business_name' => 'Vantor BD',
+            'payment_option' => 'pay_later',
+            'product' => collect(\App\Support\SiteContent::products())->first(fn ($p) => ! empty($p['starting_price']) && empty($p['sample']))['slug'] ?? null,
+        ])->assertSessionHasNoErrors()->assertRedirect();
+
+        $this->assertNotNull(Order::query()->first());
+        $sent = app('mailer')->getSymfonyTransport()->messages();
+        $this->assertCount(1, $sent);
+        $this->assertStringContainsString('New order', $sent->first()->getOriginalMessage()->getSubject());
+        $this->assertSame('owner@example.com', $sent->first()->getOriginalMessage()->getTo()[0]->getAddress());
     }
 }

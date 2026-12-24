@@ -14,7 +14,7 @@ class TrackUtmSource
 {
     public function handle(Request $request, Closure $next): Response
     {
-        foreach (['utm_source', 'utm_medium', 'utm_campaign'] as $param) {
+        foreach (['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content'] as $param) {
             if ($request->has($param)) {
                 $value = substr(trim((string) $request->query($param)), 0, 80);
                 if ($value !== '') {
@@ -25,7 +25,10 @@ class TrackUtmSource
 
         $fbclid = (string) $request->query('fbclid', '');
         if ($fbclid !== '' && preg_match('/^[A-Za-z0-9_\-]{10,500}$/', $fbclid)) {
-            session(['fbclid' => $fbclid]);
+            // Meta wants the time of the click in _fbc, so keep it with the click ID.
+            if ($fbclid !== session('fbclid')) {
+                session(['fbclid' => $fbclid, 'fbclid_at' => (int) (microtime(true) * 1000)]);
+            }
         }
 
         $gclid = (string) $request->query('gclid', '');

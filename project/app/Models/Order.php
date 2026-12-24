@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\OrderPaymentStatus;
 use App\Enums\OrderSource;
 use App\Enums\OrderStatus;
+use App\Jobs\SendServerPurchaseEvent;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -28,6 +29,8 @@ class Order extends Model
             'total' => 'integer',
             'confirmed_at' => 'datetime',
             'delivered_at' => 'datetime',
+            'tracking' => 'array',
+            'purchase_tracked_at' => 'datetime',
         ];
     }
 
@@ -49,6 +52,17 @@ class Order extends Model
         static::creating(function (Order $order) {
             if (empty($order->order_number)) {
                 $order->order_number = self::newOrderNumber();
+            }
+        });
+
+        // A sale is reported to Meta and GA4 only once its payment is verified (payment
+        // status becomes Paid), never when the order is placed, and only once per order.
+        static::updated(function (Order $order) {
+            if ($order->wasChanged('payment_status')
+                && $order->payment_status === OrderPaymentStatus::Paid
+                && $order->purchase_tracked_at === null) {
+                $order->forceFill(['purchase_tracked_at' => now()])->saveQuietly();
+                SendServerPurchaseEvent::dispatchAfterResponse($order->id, (array) ($order->tracking ?? []));
             }
         });
     }

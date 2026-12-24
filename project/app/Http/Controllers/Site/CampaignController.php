@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Site;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\CampaignApplicationRequest;
+use App\Jobs\SendAdminAlert;
 use App\Jobs\SendServerLeadEvent;
 use App\Models\CampaignApplication;
 use App\Services\ServerTracking;
@@ -47,6 +48,17 @@ class CampaignController extends Controller
                 'external_id' => 'campaign-'.$application->reference,
             ],
             ServerTracking::context($request),
+        );
+
+        SendAdminAlert::dispatchAfterResponse(
+            'New free website application '.$application->reference,
+            array_filter([
+                'Name: '.$application->name,
+                $application->phone ? 'Phone: '.$application->phone : null,
+                $application->email ? 'Email: '.$application->email : null,
+                $application->business_name ? 'Business: '.$application->business_name : null,
+            ]),
+            route('admin.campaign.show', $application),
         );
 
         return $back

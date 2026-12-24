@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Site;
 use App\Enums\MessageStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\ContactRequest;
+use App\Jobs\SendAdminAlert;
 use App\Jobs\SendServerLeadEvent;
 use App\Models\ActivityLog;
 use App\Models\ContactMessage;
@@ -64,6 +65,18 @@ class ContactController extends Controller
                 'external_id' => 'contact-'.$message->id,
             ],
             ServerTracking::context($request),
+        );
+
+        SendAdminAlert::dispatchAfterResponse(
+            'New contact message from '.$message->name,
+            array_filter([
+                'Subject: '.$message->subject,
+                'Email: '.$message->email,
+                $message->phone ? 'Phone: '.$message->phone : null,
+                '',
+                (string) $message->message,
+            ], fn ($l) => $l !== null),
+            route('admin.messages.show', $message),
         );
 
         return $back

@@ -27,6 +27,21 @@
         $buyBoxState = $canBuy ? json_encode(['pkg' => $defaultPackage, 'urls' => $checkoutUrls, 'prices' => $packagePrices], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_APOS | JSON_HEX_QUOT) : null;
     @endphp
 
+    @push('tracking-head')
+    <script>
+    document.addEventListener('DOMContentLoaded', function () {
+        if (window.jtTrack) {
+            window.jtTrack('view_item', {
+                content_name: @json($product['name']),
+                content_category: 'product',
+                content_ids: [@json((string) $product['slug'])],
+                value: {{ (int) ($product['starting_price'] ?? 0) }}
+            });
+        }
+    });
+    </script>
+    @endpush
+
     {{-- 1. Hero: the store on the left, a buy box with the package choice on the right. --}}
     <section class="-mt-[4.75rem] px-2 sm:px-3">
         <div class="hero-light relative overflow-hidden rounded-b-[2rem] pt-[4.75rem] pb-14 sm:rounded-b-[2.5rem] sm:pb-20">

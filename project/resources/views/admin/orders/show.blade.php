@@ -93,6 +93,39 @@
                     </div>
                 </div>
 
+                {{-- Where the buyer came from (saved at checkout) --}}
+                @php
+                    $t = (array) ($order->tracking ?? []);
+                    $sourceRows = array_filter([
+                        'Source' => $t['utm_source'] ?? null,
+                        'Medium' => $t['utm_medium'] ?? null,
+                        'Campaign' => $t['utm_campaign'] ?? null,
+                        'Ad content' => $t['utm_content'] ?? null,
+                        'Keyword' => $t['utm_term'] ?? null,
+                        'Facebook click' => ! empty($t['fbc']) ? 'Yes' : null,
+                        'Google click' => ! empty($t['gclid']) ? 'Yes' : null,
+                    ]);
+                @endphp
+                @if ($order->tracking !== null)
+                    <div class="card p-6">
+                        <h3 class="text-xs font-semibold uppercase text-slate-400">Where this order came from</h3>
+                        @if ($sourceRows)
+                            <dl class="mt-2 grid grid-cols-2 gap-x-4 gap-y-1 text-sm">
+                                @foreach ($sourceRows as $label => $value)
+                                    <dt class="text-slate-500">{{ $label }}</dt>
+                                    <dd class="text-slate-800">{{ $value }}</dd>
+                                @endforeach
+                            </dl>
+                        @else
+                            <p class="mt-1 text-sm text-slate-700">Direct visit (no ad or campaign link)</p>
+                        @endif
+                        <p class="mt-3 text-xs text-slate-500">
+                            Sale reported to ad platforms:
+                            {{ $order->purchase_tracked_at ? $order->purchase_tracked_at->format('d M Y, H:i') : 'not yet, it is sent when the payment is verified' }}
+                        </p>
+                    </div>
+                @endif
+
                 {{-- Scope Notes --}}
                 @if ($order->scope_notes || $order->admin_notes)
                     <div class="card p-6 space-y-4">

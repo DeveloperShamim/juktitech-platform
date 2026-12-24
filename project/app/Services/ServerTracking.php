@@ -17,6 +17,7 @@ use Illuminate\Support\Facades\Log;
 class ServerTracking
 {
     public const META_API = 'https://graph.facebook.com/v21.0';
+
     public const GA4_API = 'https://www.google-analytics.com/mp/collect';
 
     /** Browser events accepted by TrackingEventController and forwarded to Meta CAPI. */
@@ -43,7 +44,7 @@ class ServerTracking
     {
         $fbc = (string) $request->cookie('_fbc', '');
         if ($fbc === '' && ($clickId = (string) session('fbclid', '')) !== '') {
-            $fbc = 'fb.1.'.(int) (microtime(true) * 1000).'.'.$clickId;
+            $fbc = 'fb.1.'.((int) session('fbclid_at') ?: (int) (microtime(true) * 1000)).'.'.$clickId;
         }
 
         return [
@@ -56,6 +57,9 @@ class ServerTracking
             'utm_source' => (string) session('utm_source', ''),
             'utm_medium' => (string) session('utm_medium', ''),
             'utm_campaign' => (string) session('utm_campaign', ''),
+            'utm_term' => (string) session('utm_term', ''),
+            'utm_content' => (string) session('utm_content', ''),
+            'gclid' => (string) session('gclid', ''),
         ];
     }
 
