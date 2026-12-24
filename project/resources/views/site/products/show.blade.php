@@ -165,10 +165,6 @@
         </div>
     </section>
 
-/div>
-        </div>
-    </section>
-
     {{-- 2. Sticky In-page Navigation --}}
     <div class="sticky top-[5.25rem] z-30 -mt-6 hidden md:block">
         <nav aria-label="{{ __('On this page') }}" class="container-site text-center">

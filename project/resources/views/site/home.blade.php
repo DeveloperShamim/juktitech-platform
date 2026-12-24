@@ -19,7 +19,7 @@
             <div class="container-site relative z-10 grid items-center gap-10 pt-10 pb-14 sm:pt-16 sm:pb-20 lg:grid-cols-[1fr_1.08fr] lg:gap-12 lg:pt-20 lg:pb-24">
                 <div class="text-center lg:text-left">
                     <p class="eyebrow shadow-sm ring-1 ring-line" data-reveal>
-                        <span class="size-2 rounded-full bg-emerald-500" aria-hidden="true"></span>{{ $text('hero.eyebrow') }}
+                        {{ $text('hero.eyebrow') }}
                     </p>
 
                     <h1 class="display-xl mt-6 lg:!text-[3.75rem] xl:!text-[4.1rem]" data-reveal data-reveal-delay="80">
