@@ -38,7 +38,7 @@ class HomeText
             'Selected work (project cards)' => [
                 'work.eyebrow' => ['Small label', 'Selected work', 'line'],
                 'work.title' => ['Heading', 'Ready-made websites and *real* client stores', 'line'],
-                'work.text' => ['Text beside the heading', 'Vantor and Ghorer Bazar are ready-made websites you can buy and launch as your own. UnilifeBD and Vant Bangladesh are client stores we built. All four are online now.', 'text'],
+                'work.text' => ['Text beside the heading', 'Vantor and DeshiBazar are ready-made websites you can buy and launch as your own. UnilifeBD and Vant Bangladesh are client stores we built. All four are online now.', 'text'],
             ],
             'Services' => [
                 'services.eyebrow' => ['Small label', 'What we do', 'line'],

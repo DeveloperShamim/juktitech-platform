@@ -179,11 +179,11 @@ class BuyNowCheckoutTest extends TestCase
             ->assertHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
     }
 
-    /** Two ready-made stores share the same packages, like Vantor and Ghorer Bazar on the live site. */
+    /** Two ready-made stores share the same packages, like Vantor and DeshiBazar on the live site. */
     private function seedStores(PricingPackage $package): array
     {
         $vantor = Product::updateOrCreate(['slug' => 'ecommerce-software'], ['name' => ['en' => 'Vantor Gadget Store', 'bn' => 'ভ্যান্টর গ্যাজেট স্টোর'], 'starting_price' => 5000, 'status' => 'published', 'sort_order' => 1]);
-        $grocery = Product::updateOrCreate(['slug' => 'grocery-organic-ecommerce'], ['name' => ['en' => 'Ghorer Bazar Grocery Store', 'bn' => 'ঘরের বাজার গ্রোসারি স্টোর'], 'starting_price' => 5000, 'status' => 'published', 'sort_order' => 2]);
+        $grocery = Product::updateOrCreate(['slug' => 'grocery-organic-ecommerce'], ['name' => ['en' => 'DeshiBazar Grocery Store', 'bn' => 'দেশী বাজার গ্রোসারি স্টোর'], 'starting_price' => 5000, 'status' => 'published', 'sort_order' => 2]);
         $package->update(['product_id' => $vantor->id]);
 
         return [$vantor, $grocery];
@@ -198,7 +198,7 @@ class BuyNowCheckoutTest extends TestCase
             ->assertOk()
             ->assertSee('Choose your store')
             ->assertSee('Vantor Gadget Store')
-            ->assertSee('Ghorer Bazar Grocery Store')
+            ->assertSee('DeshiBazar Grocery Store')
             ->assertDontSee('value="grocery-organic-ecommerce" class="peer sr-only" required checked', false);
 
         $this->get('/order/'.$pkg->slug.'?product='.$grocery->slug)
@@ -224,7 +224,7 @@ class BuyNowCheckoutTest extends TestCase
         $order = Order::query()->with(['items', 'installation'])->first();
         $this->assertSame($grocery->id, $order->items->first()->product_id);
         $this->assertSame($grocery->id, $order->installation->product_id);
-        $this->assertStringContainsString('Store: Ghorer Bazar Grocery Store', $order->scope_notes);
+        $this->assertStringContainsString('Store: DeshiBazar Grocery Store', $order->scope_notes);
     }
 
     public function test_order_needs_a_store_when_there_is_more_than_one(): void

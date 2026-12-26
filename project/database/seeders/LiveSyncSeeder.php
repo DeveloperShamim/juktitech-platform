@@ -30,7 +30,7 @@ class LiveSyncSeeder extends Seeder
             $this->syncFeaturedProjectColors();
             $this->syncTechStackIcons();
             $this->syncEcommerceSoftware();
-            $this->syncGhorerBazarProduct();
+            $this->syncDeshiBazarProduct();
         });
 
         SiteContent::flush();
@@ -75,7 +75,7 @@ class LiveSyncSeeder extends Seeder
     {
         $colors = [
             'vantor' => '#EEEBFF',
-            'ghorerbazar' => '#E4DFFF',
+            'deshibazar' => '#E4DFFF',
             'unilifebd' => '#E6EEFF',
             'vantbd' => '#F2ECFF',
         ];
@@ -169,7 +169,7 @@ class LiveSyncSeeder extends Seeder
         }
     }
 
-    private function syncGhorerBazarProduct(): void
+    private function syncDeshiBazarProduct(): void
     {
         $categoryId = ProductCategory::query()->where('slug', 'ecommerce')->value('id');
 
@@ -178,8 +178,8 @@ class LiveSyncSeeder extends Seeder
             [
                 'category_id' => $categoryId,
                 'name' => [
-                    'en' => 'Ghorer Bazar Grocery Store',
-                    'bn' => 'ঘরের বাজার গ্রোসারি স্টোর',
+                    'en' => 'DeshiBazar Grocery Store',
+                    'bn' => 'দেশী বাজার গ্রোসারি স্টোর',
                 ],
                 'short_description' => [
                     'en' => 'A ready-made online grocery and organic food store built on Laravel with offer zones, best-sellers, cash on delivery, and courier management.',
@@ -189,11 +189,11 @@ class LiveSyncSeeder extends Seeder
                     'en' => 'Launch your own grocery, organic food, or daily-order online store on your own domain and hosting. Includes full source code, a clean storefront built for fast repeat orders, and an admin panel for inventory, orders, and couriers.',
                     'bn' => 'নিজের ডোমেইন ও হোস্টিংয়ে গ্রোসারি, অর্গানিক ফুড বা প্রতিদিনের অর্ডারের অনলাইন স্টোর চালু করুন। এতে রয়েছে সম্পূর্ণ সোর্স কোড, দ্রুত অর্ডারের জন্য স্টোরফ্রন্ট এবং ইনভেন্টরি, অর্ডার ও কুরিয়ার পরিচালনার অ্যাডমিন প্যানেল।',
                 ],
-                'thumbnail' => 'images/products/ghorerbazar/ghorerbazar-storefront.png',
-                'thumbnail_small' => 'images/products/ghorerbazar/ghorerbazar-storefront.png',
+                'thumbnail' => 'images/products/deshibazar/deshibazar-storefront.png',
+                'thumbnail_small' => 'images/products/deshibazar/deshibazar-storefront.png',
                 'mock' => 'store',
-                'demo_url' => 'https://ghorerbazar.juktitech.com',
-                'admin_demo_url' => 'https://ghorerbazar.juktitech.com/admin',
+                'demo_url' => 'https://deshibazar.juktitech.com',
+                'admin_demo_url' => 'https://deshibazar.juktitech.com/admin',
                 'starting_price' => 5000,
                 'tech_info' => [
                     'en' => [
@@ -258,10 +258,10 @@ class LiveSyncSeeder extends Seeder
         }
 
         $desktop = [
-            ['path' => 'images/products/ghorerbazar/ghorerbazar-storefront.png', 'en' => 'Storefront', 'bn' => 'স্টোরফ্রন্ট'],
-            ['path' => 'images/products/ghorerbazar/ghorerbazar-shop.png', 'en' => 'Shop & categories', 'bn' => 'শপ ও ক্যাটাগরি'],
-            ['path' => 'images/products/ghorerbazar/ghorerbazar-product.png', 'en' => 'Product page', 'bn' => 'প্রোডাক্ট পেজ'],
-            ['path' => 'images/products/ghorerbazar/ghorerbazar-cart.png', 'en' => 'Shopping cart', 'bn' => 'শপিং কার্ট'],
+            ['path' => 'images/products/deshibazar/deshibazar-storefront.png', 'en' => 'Storefront', 'bn' => 'স্টোরফ্রন্ট'],
+            ['path' => 'images/products/deshibazar/deshibazar-shop.png', 'en' => 'Shop & categories', 'bn' => 'শপ ও ক্যাটাগরি'],
+            ['path' => 'images/products/deshibazar/deshibazar-product.png', 'en' => 'Product page', 'bn' => 'প্রোডাক্ট পেজ'],
+            ['path' => 'images/products/deshibazar/deshibazar-cart.png', 'en' => 'Shopping cart', 'bn' => 'শপিং কার্ট'],
         ];
 
         foreach ($desktop as $i => $shot) {
@@ -277,8 +277,8 @@ class LiveSyncSeeder extends Seeder
         }
 
         $mobile = [
-            ['path' => 'images/products/ghorerbazar/ghorerbazar-mobile-home.png', 'en' => 'Mobile storefront', 'bn' => 'মোবাইল স্টোরফ্রন্ট'],
-            ['path' => 'images/products/ghorerbazar/ghorerbazar-mobile-product.png', 'en' => 'Mobile product page', 'bn' => 'মোবাইল প্রোডাক্ট পেজ'],
+            ['path' => 'images/products/deshibazar/deshibazar-mobile-home.png', 'en' => 'Mobile storefront', 'bn' => 'মোবাইল স্টোরফ্রন্ট'],
+            ['path' => 'images/products/deshibazar/deshibazar-mobile-product.png', 'en' => 'Mobile product page', 'bn' => 'মোবাইল প্রোডাক্ট পেজ'],
         ];
 
         foreach ($mobile as $i => $shot) {

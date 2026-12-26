@@ -120,7 +120,7 @@ class PublicPagesTest extends TestCase
 
         foreach ([
             'Ready-made online stores for Bangladesh', 'Pick your store', 'Talk on WhatsApp',
-            'Selected work', 'Vantor', 'Ghorer Bazar', 'UnilifeBD', 'Vant Bangladesh',
+            'Selected work', 'Vantor', 'DeshiBazar', 'UnilifeBD', 'Vant Bangladesh',
             'What we do', 'How we work', 'Start from a store that', 'Why Jukti Tech', 'Pricing',
             'Apply for a free business website', 'FAQ',
             'Privacy Policy', 'Terms and Conditions',
