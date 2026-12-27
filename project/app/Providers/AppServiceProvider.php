@@ -30,6 +30,9 @@ class AppServiceProvider extends ServiceProvider
         // Super Admins pass every permission check.
         Gate::before(fn (User $user) => $user->isSuperAdmin() ? true : null);
 
+        // Only Super Admins (through the check above) can change roles and their permissions.
+        Gate::define('roles.manage', fn (User $user) => false);
+
         // MAIL_MAILER=phpmail sends with PHP mail(), for hosts that disable proc_open.
         Mail::extend('phpmail', fn () => new PhpMailTransport);
     }

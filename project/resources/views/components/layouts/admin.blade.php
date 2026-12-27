@@ -32,6 +32,10 @@
             ['label' => 'Integrations', 'icon' => 'server', 'route' => 'admin.integrations.index', 'active' => 'admin.integrations.*', 'can' => 'settings.view'],
             ['label' => 'Settings', 'icon' => 'settings', 'route' => 'admin.settings.index', 'active' => 'admin.settings.*', 'can' => 'settings.view'],
         ],
+        'Team' => [
+            ['label' => 'Employees', 'icon' => 'users', 'route' => 'admin.employees.index', 'active' => 'admin.employees.*', 'can' => 'users.manage'],
+            ['label' => 'Roles & Access', 'icon' => 'shield', 'route' => 'admin.roles.index', 'active' => 'admin.roles.*', 'can' => 'roles.manage'],
+        ],
     ];
 @endphp
 <!DOCTYPE html>

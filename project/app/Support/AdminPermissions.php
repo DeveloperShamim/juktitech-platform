@@ -40,9 +40,32 @@ final class AdminPermissions
             'delivery.manage' => 'Manage installations and custom requests',
             'settings.view' => 'View site settings',
             'settings.manage' => 'Edit site settings',
-            'users.manage' => 'Manage admin users and roles',
+            'users.manage' => 'Add and edit employees and their logins',
             'activity.view' => 'View the activity log',
         ];
+    }
+
+    /**
+     * The permissions grouped by area, for the role editor.
+     *
+     * @return array<string, array<string, string>> area => [permission => description]
+     */
+    public static function grouped(): array
+    {
+        $areas = [
+            'dashboard' => 'Dashboard', 'orders' => 'Orders', 'customers' => 'Customers', 'payments' => 'Payments',
+            'delivery' => 'Installations and customizations', 'products' => 'Products', 'pricing' => 'Pricing',
+            'content' => 'Website content', 'applications' => 'Campaign applications', 'messages' => 'Messages and inbox',
+            'settings' => 'Settings and integrations', 'users' => 'Employees', 'activity' => 'Activity log',
+        ];
+
+        $groups = [];
+        foreach (self::all() as $name => $description) {
+            $prefix = strtok($name, '.');
+            $groups[$areas[$prefix] ?? ucfirst($prefix)][$name] = $description;
+        }
+
+        return $groups;
     }
 
     /** @return array<string, list<string>> role => permissions (Super Admin gets everything) */

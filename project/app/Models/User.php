@@ -9,7 +9,7 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Spatie\Permission\Traits\HasRoles;
 
-/** An admin panel user. There is no public sign-up: admins are created by a Super Admin. */
+/** An admin panel user (employee). There is no public sign-up: admins are added from Admin > Employees. */
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
@@ -19,7 +19,7 @@ class User extends Authenticatable
 
     protected $attributes = ['is_active' => true];
 
-    protected $fillable = ['name', 'email', 'password', 'phone', 'is_active'];
+    protected $fillable = ['name', 'email', 'password', 'phone', 'is_active', 'designation', 'department', 'joined_on', 'address', 'notes'];
 
     protected $hidden = ['password', 'remember_token'];
 
@@ -28,6 +28,7 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'last_login_at' => 'datetime',
+            'joined_on' => 'date',
             'is_active' => 'boolean',
             'password' => 'hashed',
         ];
