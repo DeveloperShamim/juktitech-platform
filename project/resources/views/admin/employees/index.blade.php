@@ -16,13 +16,13 @@
         <div class="card mt-6 p-4">
             <form method="GET" action="{{ route('admin.employees.index') }}" class="flex flex-col gap-3 sm:flex-row">
                 <input type="search" name="search" value="{{ request('search') }}" placeholder="Search by name, email, phone, designation..." class="form-input flex-1">
-                <select name="role" class="form-input sm:w-48" aria-label="Role">
+                <select name="role" class="form-input sm:w-auto" aria-label="Role">
                     <option value="">All roles</option>
                     @foreach ($roles as $roleName)
                         <option value="{{ $roleName }}" @selected(request('role') === $roleName)>{{ $roleName }}</option>
                     @endforeach
                 </select>
-                <select name="status" class="form-input sm:w-48" aria-label="Status">
+                <select name="status" class="form-input sm:w-auto" aria-label="Status">
                     <option value="current" @selected($status === 'current')>Active and inactive</option>
                     <option value="active" @selected($status === 'active')>Active ({{ $counts['active'] }})</option>
                     <option value="inactive" @selected($status === 'inactive')>Inactive ({{ $counts['inactive'] }})</option>
@@ -91,12 +91,12 @@
                                         @if ($canChange)
                                             <form method="POST" action="{{ route('admin.employees.restore', $employee->id) }}" class="inline">
                                                 @csrf
-                                                <button type="submit" class="text-sm font-medium text-brand-600 hover:text-brand-800">Restore</button>
+                                                <button type="submit" class="text-sm font-medium text-brand-600 hover:text-brand-700">Restore</button>
                                             </form>
                                         @endif
                                     @else
                                         <div class="inline-flex items-center gap-3">
-                                            <a href="{{ route('admin.employees.show', $employee) }}" class="text-sm font-medium text-brand-600 hover:text-brand-800">View</a>
+                                            <a href="{{ route('admin.employees.show', $employee) }}" class="text-sm font-medium text-brand-600 hover:text-brand-700">View</a>
                                             @if ($canChange)
                                                 <a href="{{ route('admin.employees.edit', $employee) }}" class="text-sm font-medium text-slate-600 hover:text-navy-900">Edit</a>
                                             @endif

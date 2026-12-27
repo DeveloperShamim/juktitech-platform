@@ -108,7 +108,7 @@
                     <p class="mt-1 text-xs text-muted">
                         What this person can do, from their role.
                         @can('roles.manage')
-                            <a href="{{ route('admin.roles.index') }}" class="font-medium text-brand-600 hover:text-brand-800">Change what roles can do</a>
+                            <a href="{{ route('admin.roles.index') }}" class="font-medium text-brand-600 hover:text-brand-700">Change what roles can do</a>
                         @endcan
                     </p>
                     @if ($permissions->isEmpty())
@@ -136,7 +136,7 @@
                                 <span class="shrink-0 text-xs text-muted" title="{{ $log->created_at->format('M d, Y g:i A') }}">{{ $log->created_at->diffForHumans() }}</span>
                             </div>
                         @empty
-                            <div class="px-6 py-8 text-center text-muted">No activity yet.</div>
+                            <div class="px-6 py-6 text-center text-muted">No activity yet.</div>
                         @endforelse
                     </div>
                 </div>

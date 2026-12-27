@@ -35,12 +35,12 @@
                                 </td>
                                 <td class="px-6 py-4 text-right whitespace-nowrap">
                                     <div class="inline-flex items-center gap-3">
-                                        <a href="{{ route('admin.roles.edit', $role) }}" class="text-sm font-medium text-brand-600 hover:text-brand-800">{{ $isSuper ? 'View' : 'Edit' }}</a>
+                                        <a href="{{ route('admin.roles.edit', $role) }}" class="text-sm font-medium text-brand-600 hover:text-brand-700">{{ $isSuper ? 'View' : 'Edit' }}</a>
                                         @if (! $isSuper && $role->users_count === 0)
                                             <form method="POST" action="{{ route('admin.roles.destroy', $role) }}" class="inline" x-data @submit="if (! window.confirm('Delete this role?')) $event.preventDefault()">
                                                 @csrf
                                                 @method('DELETE')
-                                                <button type="submit" class="text-sm font-medium text-danger-600 hover:text-red-700">Delete</button>
+                                                <button type="submit" class="text-sm font-medium text-danger-600 hover:underline">Delete</button>
                                             </form>
                                         @endif
                                     </div>

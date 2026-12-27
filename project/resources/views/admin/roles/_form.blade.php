@@ -3,7 +3,7 @@
 @php($chosen = old('permissions', $selected))
 <div>
     <label for="name" class="block text-sm font-medium text-navy-900">Role name *</label>
-    <input id="name" type="text" name="name" value="{{ old('name', $role?->name) }}" required maxlength="50" @disabled($locked) placeholder="e.g. Support" class="form-input mt-1.5 w-full sm:w-80">
+    <input id="name" type="text" name="name" value="{{ old('name', $role?->name) }}" required maxlength="50" @disabled($locked) placeholder="e.g. Support" class="form-input mt-1.5 w-full sm:w-64">
 </div>
 
 <div class="border-t border-line pt-6">

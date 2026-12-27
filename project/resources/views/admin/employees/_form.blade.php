@@ -48,7 +48,7 @@
         <p class="mt-1 text-sm text-muted">This is your own account, so you can't change your own role or turn off your own access. Ask another Super Admin if that needs to change.</p>
         <p class="mt-3 text-sm"><span class="text-slate-400">Role:</span> <span class="font-medium text-navy-900">{{ $employee->getRoleNames()->first() ?? 'No role' }}</span></p>
     @else
-        <div class="mt-4 grid gap-6 sm:grid-cols-2">
+        <div class="mt-4 grid gap-6 sm:grid-cols-2 sm:items-end">
             <div>
                 <label for="role" class="block text-sm font-medium text-navy-900">Role *</label>
                 <select id="role" name="role" required class="form-input mt-1.5 w-full">
@@ -58,10 +58,10 @@
                     @endforeach
                 </select>
                 @can('roles.manage')
-                    <p class="mt-1.5 text-xs text-muted">The role decides which pages they can open. <a href="{{ route('admin.roles.index') }}" class="font-medium text-brand-600 hover:text-brand-800">See what each role can do</a>.</p>
+                    <p class="mt-1.5 text-xs text-muted">The role decides which pages they can open. <a href="{{ route('admin.roles.index') }}" class="font-medium text-brand-600 hover:text-brand-700">See what each role can do</a>.</p>
                 @endcan
             </div>
-            <div class="self-end">
+            <div class="pb-3">
                 <input type="hidden" name="is_active" value="0">
                 <label class="inline-flex items-center gap-2 text-sm font-medium text-navy-900">
                     <input type="checkbox" name="is_active" value="1" @checked(old('is_active', $employee?->is_active ?? true)) class="rounded border-slate-300 text-brand-600">
