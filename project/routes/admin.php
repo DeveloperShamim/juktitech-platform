@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\Auth\LoginController;
+use App\Http\Controllers\Admin\Auth\PasswordController;
 use App\Http\Controllers\Admin\CampaignApplicationController;
 use App\Http\Controllers\Admin\ContactMessageController;
 use App\Http\Controllers\Admin\CustomerController;
@@ -36,6 +37,10 @@ Route::middleware('guest')->group(function () {
 
 Route::middleware(['auth', 'admin.active'])->group(function () {
     Route::post('/logout', [LoginController::class, 'destroy'])->name('logout');
+
+    // Every admin can change their own password.
+    Route::get('account/password', [PasswordController::class, 'edit'])->name('password.edit');
+    Route::put('account/password', [PasswordController::class, 'update'])->middleware('throttle:6,1')->name('password.update');
 
     Route::get('/', DashboardController::class)->middleware('can:dashboard.view')->name('dashboard');
 
