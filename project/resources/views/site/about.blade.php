@@ -1,4 +1,4 @@
-<x-layouts.site :title="__('About')" :description="__('We focus on software that solves real business problems, with pricing and scope you can understand before you commit.')">
+<x-layouts.site :title="__('About')" :seo-title="__('About JuktiTech (Jukti Tech)')" :description="__('JuktiTech (Jukti Tech) is a software company in Dhaka, Bangladesh. We focus on software that solves real business problems, with pricing and scope you can understand before you commit.')">
     <x-site.page-hero :eyebrow="__('About us')" :title="__('About')" :text="__('Practical technology, honestly priced')">
         <x-slot:breadcrumb>
             <li aria-hidden="true">/</li>

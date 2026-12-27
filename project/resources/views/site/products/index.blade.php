@@ -1,4 +1,4 @@
-<x-layouts.site :title="__('Products')" :description="__('Ready-made software products with live demos, clear pricing and source code included.')">
+<x-layouts.site :title="__('Products')" :seo-title="__('Ready-made E-commerce Website and Software in Bangladesh')" :description="__('Ready-made e-commerce websites and business software with live demos, clear one-time pricing and source code included. Launch your online store in Bangladesh in days.')">
     <x-site.page-hero :eyebrow="__('Products')" :title="__('Ready-made software for your business')" :text="__('Browse our products, try the live demos, and choose the package that fits. Every product can be customized to an agreed scope.')">
         <x-slot:breadcrumb>
             <li aria-hidden="true">/</li>

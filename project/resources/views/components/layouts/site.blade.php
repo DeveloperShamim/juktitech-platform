@@ -1,12 +1,17 @@
 @props([
     'title' => null,
     'description' => null,
+    'seoTitle' => null, // a longer, search-friendly page title; the brand is added after it
+    'noindex' => false, // pages such as checkout that should not show in search results
     'dock' => true, // the phone quick-actions bar; pages with their own bottom bar turn it off
 ])
 @php
     $siteName = config('site.name');
-    $metaTitle = $title ? $title.' | '.$siteName : $siteName.' | '.__(config('site.tagline'));
-    $metaDescription = $description ?? __(config('site.description'));
+    $brand = config('site.seo.brand') ?: $siteName;
+    $pageTitle = $seoTitle ?? $title;
+    $metaTitle = $pageTitle ? $pageTitle.' | '.$brand : __(config('site.seo.home_title'));
+    $metaDescription = $description ?? __(config('site.seo.home_description'));
+    $shareImage = asset(config('site.seo.image'));
     $locales = config('site.locales');
     $locale = app()->getLocale();
 @endphp
@@ -18,6 +23,7 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>{{ $metaTitle }}</title>
     <meta name="description" content="{{ $metaDescription }}">
+    <meta name="robots" content="{{ $noindex ? 'noindex, follow' : 'index, follow, max-image-preview:large' }}">
     <link rel="canonical" href="{{ url()->current() }}">
     @foreach ($locales as $code => $meta)
         <link rel="alternate" hreflang="{{ $meta['html'] }}" href="{{ locale_url($code) }}">
@@ -25,11 +31,23 @@
     <link rel="alternate" hreflang="x-default" href="{{ locale_url(config('site.default_locale')) }}">
     <meta property="og:type" content="website">
     <meta property="og:locale" content="{{ $locales[$locale]['og'] }}">
+    @foreach ($locales as $code => $meta)
+        @if ($code !== $locale)
+            <meta property="og:locale:alternate" content="{{ $meta['og'] }}">
+        @endif
+    @endforeach
     <meta property="og:site_name" content="{{ $siteName }}">
     <meta property="og:title" content="{{ $metaTitle }}">
     <meta property="og:description" content="{{ $metaDescription }}">
     <meta property="og:url" content="{{ url()->current() }}">
+    <meta property="og:image" content="{{ $shareImage }}">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="{{ $brand }}">
     <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="{{ $metaTitle }}">
+    <meta name="twitter:description" content="{{ $metaDescription }}">
+    <meta name="twitter:image" content="{{ $shareImage }}">
     <meta name="theme-color" content="#0D0D14">
     <link rel="icon" href="{{ asset(\App\Models\Setting::get('brand.favicon') ?: 'images/brand/juktitech-mark.png') }}">
     <link rel="apple-touch-icon" href="{{ asset('favicon-180.png') }}">
@@ -43,6 +61,7 @@
         setTimeout(function () { if (!window.__juktiMotion) { document.documentElement.classList.remove('js'); } }, 2500);
     </script>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
+    @include('partials.seo-schema')
     @include('partials.tracking-head')
 </head>
 <body class="flex min-h-screen flex-col pb-24 sm:pb-0">

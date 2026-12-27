@@ -5,7 +5,7 @@
     $waText = "Hello JuktiTech, I just placed order {$order->order_number} ({$itemTitle} — ৳".number_format($order->total).'). Please confirm my setup.';
 @endphp
 
-<x-layouts.site :title="$isBn ? 'অর্ডার কনফার্ম হয়েছে' : 'Order Confirmed'">
+<x-layouts.site noindex :title="$isBn ? 'অর্ডার কনফার্ম হয়েছে' : 'Order Confirmed'">
     <section class="bg-gradient-to-b from-brand-50/60 via-surface to-surface py-14 sm:py-20">
         <div class="container-site max-w-2xl">
             <div class="rounded-[2rem] bg-white p-7 text-center shadow-hero ring-1 ring-line/80 sm:p-10">

@@ -8,6 +8,7 @@ use App\Services\Inbox\ImapMailbox;
 use App\Services\Inbox\Mailbox;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -35,5 +36,11 @@ class AppServiceProvider extends ServiceProvider
 
         // MAIL_MAILER=phpmail sends with PHP mail(), for hosts that disable proc_open.
         Mail::extend('phpmail', fn () => new PhpMailTransport);
+
+        // Build every link (canonical, hreflang, sitemap) on APP_URL, so a visit through
+        // www.juktitech.com never tells Google that the www address is the real one.
+        if ($this->app->isProduction() && filled(config('app.url'))) {
+            URL::forceRootUrl(config('app.url'));
+        }
     }
 }

@@ -1,4 +1,4 @@
-<x-layouts.site :title="__('Contact')" :description="__('Have a question or looking to build software? Reach out to our team.')">
+<x-layouts.site :title="__('Contact')" :seo-title="__('Contact JuktiTech')" :description="__('Have a question or looking to build software? Reach out to our team.')">
     <x-site.page-hero :eyebrow="__('Contact Us')" :title="__('Contact')" :text="__('Have a question or looking to build software? Reach out to our team.')">
         <x-slot:breadcrumb>
             <li aria-hidden="true">/</li>

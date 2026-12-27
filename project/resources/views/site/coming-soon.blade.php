@@ -1,5 +1,5 @@
 @php $title = __($title); @endphp
-<x-layouts.site :title="$title">
+<x-layouts.site noindex :title="$title">
     <section class="section">
         <div class="container-site max-w-2xl text-center">
             <p class="eyebrow">{{ $title }}</p>

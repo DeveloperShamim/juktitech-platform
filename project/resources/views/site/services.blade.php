@@ -1,4 +1,4 @@
-<x-layouts.site :title="__('Services')" :description="__('From a single integration to a complete custom system, we build what your business needs.')">
+<x-layouts.site :title="__('Services')" :seo-title="__('Custom Software and Website Development in Bangladesh')" :description="__('Custom software, websites and e-commerce systems for businesses in Bangladesh. From a single integration to a complete custom system, with a clear price and written scope first.')">
     <x-site.page-hero :eyebrow="__('Development & Solutions')" :title="__('Services')" :text="__('From a single integration to a complete custom system, we build what your business needs.')">
         <x-slot:breadcrumb>
             <li aria-hidden="true">/</li>

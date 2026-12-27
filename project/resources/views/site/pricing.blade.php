@@ -1,4 +1,4 @@
-<x-layouts.site :title="__('Pricing')" :description="__('Clear one-time pricing for the e-commerce software: Starter, Business and Premium packages with what is included and excluded.')">
+<x-layouts.site :title="__('Pricing')" :seo-title="__('E-commerce Website Price in Bangladesh')" :description="__('Clear one-time pricing for the e-commerce software: Starter, Business and Premium packages with what is included and excluded.')">
     <x-site.page-hero :eyebrow="__('Pricing')" :title="__('Clear pricing, clearly defined scope')" :text="__('Three packages for the e-commerce software. Each one lists exactly what is included and what is not, so there are no surprises.')">
         <x-slot:breadcrumb>
             <li aria-hidden="true">/</li>

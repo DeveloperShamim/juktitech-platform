@@ -13,7 +13,7 @@ class PublicPagesTest extends TestCase
     public static function englishPages(): array
     {
         return [
-            'home' => ['/', 'Smart Technology Solutions'],
+            'home' => ['/', 'Software, Website and E-commerce Solutions'],
             'products' => ['/products', 'Ready-made software for your business'],
             'product details' => ['/products/ecommerce-software', 'E-commerce Software'],
             'pricing' => ['/pricing', 'Package comparison'],
@@ -31,7 +31,7 @@ class PublicPagesTest extends TestCase
     public static function banglaPages(): array
     {
         return [
-            'home' => ['/bn', 'স্মার্ট প্রযুক্তি সমাধান'],
+            'home' => ['/bn', 'সফটওয়্যার, ওয়েবসাইট ও ই-কমার্স সমাধান'],
             'products' => ['/bn/products', 'আপনার ব্যবসার জন্য রেডিমেড সফটওয়্যার'],
             'product details' => ['/bn/products/ecommerce-software', 'ই-কমার্স সফটওয়্যার'],
             'pricing' => ['/bn/pricing', 'প্যাকেজ তুলনা'],
