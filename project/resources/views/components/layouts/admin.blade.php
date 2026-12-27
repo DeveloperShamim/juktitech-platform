@@ -129,7 +129,7 @@
                     <div x-show="open" x-cloak x-transition.origin.top.right class="absolute right-0 mt-2 w-48 rounded-2xl bg-white p-1.5 shadow-lift ring-1 ring-line/70">
                         <p class="truncate px-3 py-2 text-xs text-muted">{{ auth()->user()?->email }}</p>
                         <a href="{{ route('admin.password.edit') }}" class="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm text-navy-900 hover:bg-surface">
-                            <x-ui.icon name="lock" class="size-4" /> Change password
+                            <x-ui.icon name="lock" class="size-4" /> My account
                         </a>
                         <form method="POST" action="{{ route('admin.logout') }}">
                             @csrf

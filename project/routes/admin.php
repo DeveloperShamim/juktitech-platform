@@ -38,9 +38,10 @@ Route::middleware('guest')->group(function () {
 Route::middleware(['auth', 'admin.active'])->group(function () {
     Route::post('/logout', [LoginController::class, 'destroy'])->name('logout');
 
-    // Every admin can change their own password.
+    // Every admin can change their own password and login email.
     Route::get('account/password', [PasswordController::class, 'edit'])->name('password.edit');
     Route::put('account/password', [PasswordController::class, 'update'])->middleware('throttle:6,1')->name('password.update');
+    Route::put('account/email', [PasswordController::class, 'updateEmail'])->middleware('throttle:6,1')->name('account.email.update');
 
     Route::get('/', DashboardController::class)->middleware('can:dashboard.view')->name('dashboard');
 

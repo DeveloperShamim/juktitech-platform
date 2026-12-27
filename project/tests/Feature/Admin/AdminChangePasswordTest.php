@@ -32,7 +32,7 @@ class AdminChangePasswordTest extends TestCase
     {
         $admin = $this->admin(User::SUPER_ADMIN);
         $this->actingAs($admin)->get('/admin')->assertSee(route('admin.password.edit'));
-        $this->actingAs($admin)->get('/admin/account/password')->assertOk()->assertSee('Change password');
+        $this->actingAs($admin)->get('/admin/account/password')->assertOk()->assertSee('My account')->assertSee('Login email');
 
         $this->actingAs($admin)->put('/admin/account/password', [
             'current_password' => 'old-pass-12345',
@@ -60,5 +60,36 @@ class AdminChangePasswordTest extends TestCase
         ])->assertSessionHasErrors('password');
 
         $this->assertTrue(Hash::check('old-pass-12345', $admin->fresh()->password));
+    }
+
+    public function test_admin_can_change_their_login_email_with_their_password(): void
+    {
+        $admin = $this->admin();
+
+        $this->actingAs($admin)->put('/admin/account/email', [
+            'email' => 'New.Owner@Example.com',
+            'email_current_password' => 'old-pass-12345',
+        ])->assertRedirect('/admin/account/password')->assertSessionHas('success');
+
+        $this->assertSame('new.owner@example.com', $admin->fresh()->email);
+    }
+
+    public function test_email_change_needs_the_right_password_and_a_free_address(): void
+    {
+        $admin = $this->admin();
+        User::factory()->create(['email' => 'taken@example.com']);
+        $original = $admin->email;
+
+        $this->actingAs($admin)->put('/admin/account/email', [
+            'email' => 'new@example.com',
+            'email_current_password' => 'wrong-password',
+        ])->assertSessionHasErrorsIn('email', 'email_current_password');
+
+        $this->actingAs($admin)->put('/admin/account/email', [
+            'email' => 'taken@example.com',
+            'email_current_password' => 'old-pass-12345',
+        ])->assertSessionHasErrorsIn('email', 'email');
+
+        $this->assertSame($original, $admin->fresh()->email);
     }
 }
