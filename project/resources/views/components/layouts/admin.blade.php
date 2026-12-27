@@ -21,7 +21,8 @@
         ],
         'Engagement' => [
             ['label' => 'Campaign', 'icon' => 'gift', 'route' => 'admin.campaign.index', 'active' => 'admin.campaign.*', 'can' => 'applications.view'],
-            ['label' => 'Messages', 'icon' => 'mail', 'route' => 'admin.messages.index', 'active' => 'admin.messages.*', 'can' => 'messages.view'],
+            ['label' => 'Inbox', 'icon' => 'mail', 'route' => 'admin.inbox.index', 'active' => 'admin.inbox.*', 'can' => 'messages.view'],
+            ['label' => 'Messages', 'icon' => 'message', 'route' => 'admin.messages.index', 'active' => 'admin.messages.*', 'can' => 'messages.view'],
             ['label' => 'FAQs', 'icon' => 'help', 'route' => 'admin.faqs.index', 'active' => 'admin.faqs.*', 'can' => 'content.manage'],
         ],
         'Website' => [

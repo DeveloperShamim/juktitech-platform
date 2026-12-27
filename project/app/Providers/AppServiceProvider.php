@@ -4,6 +4,8 @@ namespace App\Providers;
 
 use App\Mail\Transport\PhpMailTransport;
 use App\Models\User;
+use App\Services\Inbox\ImapMailbox;
+use App\Services\Inbox\Mailbox;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\ServiceProvider;
@@ -16,6 +18,8 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         require_once app_path('Support/helpers.php');
+
+        $this->app->bind(Mailbox::class, ImapMailbox::class);
     }
 
     /**

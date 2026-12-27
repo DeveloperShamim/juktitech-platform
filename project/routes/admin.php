@@ -9,6 +9,7 @@ use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\FaqController;
 use App\Http\Controllers\Admin\FeaturedProjectController;
 use App\Http\Controllers\Admin\HomepageController;
+use App\Http\Controllers\Admin\InboxController;
 use App\Http\Controllers\Admin\InstallationController;
 use App\Http\Controllers\Admin\IntegrationController;
 use App\Http\Controllers\Admin\OrderController;
@@ -153,6 +154,25 @@ Route::middleware(['auth', 'admin.active'])->group(function () {
     });
     Route::middleware('can:messages.delete')->group(function () {
         Route::delete('messages/{message}', [ContactMessageController::class, 'destroy'])->name('messages.destroy');
+    });
+
+    // Email inbox (info@ mailbox over IMAP/SMTP)
+    Route::middleware('can:settings.manage')->group(function () {
+        Route::get('inbox/settings', [InboxController::class, 'settings'])->name('inbox.settings');
+        Route::put('inbox/settings', [InboxController::class, 'updateSettings'])->name('inbox.settings.update');
+    });
+    Route::middleware('can:messages.manage')->group(function () {
+        Route::get('inbox/compose', [InboxController::class, 'compose'])->name('inbox.compose');
+        Route::post('inbox/send', [InboxController::class, 'send'])->name('inbox.send');
+        Route::post('inbox/{folder}/{uid}/unread', [InboxController::class, 'markUnread'])->whereIn('folder', ['inbox', 'sent', 'junk', 'trash'])->whereNumber('uid')->name('inbox.unread');
+    });
+    Route::middleware('can:messages.delete')->group(function () {
+        Route::delete('inbox/{folder}/{uid}', [InboxController::class, 'destroy'])->whereIn('folder', ['inbox', 'sent', 'junk', 'trash'])->whereNumber('uid')->name('inbox.destroy');
+    });
+    Route::middleware('can:messages.view')->group(function () {
+        Route::get('inbox', [InboxController::class, 'index'])->name('inbox.index');
+        Route::get('inbox/{folder}/{uid}', [InboxController::class, 'show'])->whereIn('folder', ['inbox', 'sent', 'junk', 'trash'])->whereNumber('uid')->name('inbox.show');
+        Route::get('inbox/{folder}/{uid}/attachments/{index}', [InboxController::class, 'attachment'])->whereIn('folder', ['inbox', 'sent', 'junk', 'trash'])->whereNumber('uid')->whereNumber('index')->name('inbox.attachment');
     });
 
     // Settings & Tracking Integrations
