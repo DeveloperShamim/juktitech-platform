@@ -2,8 +2,10 @@
 
 namespace App\Providers;
 
+use App\Mail\Transport\PhpMailTransport;
 use App\Models\User;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -23,5 +25,8 @@ class AppServiceProvider extends ServiceProvider
     {
         // Super Admins pass every permission check.
         Gate::before(fn (User $user) => $user->isSuperAdmin() ? true : null);
+
+        // MAIL_MAILER=phpmail sends with PHP mail(), for hosts that disable proc_open.
+        Mail::extend('phpmail', fn () => new PhpMailTransport);
     }
 }

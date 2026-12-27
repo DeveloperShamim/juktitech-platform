@@ -31,11 +31,15 @@ return [
     |
     | Supported: "smtp", "sendmail", "mailgun", "ses", "ses-v2",
     |            "postmark", "resend", "log", "array",
-    |            "failover", "roundrobin"
+    |            "failover", "roundrobin", "phpmail"
     |
     */
 
     'mailers' => [
+
+        'phpmail' => [
+            'transport' => 'phpmail',
+        ],
 
         'smtp' => [
             'transport' => 'smtp',
