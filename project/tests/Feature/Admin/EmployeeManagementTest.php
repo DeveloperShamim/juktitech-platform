@@ -181,4 +181,27 @@ class EmployeeManagementTest extends TestCase
         $this->assertNotNull(Role::findByName(User::SUPER_ADMIN));
         $this->actingAs($super)->post('/admin/roles', ['name' => User::SUPER_ADMIN])->assertSessionHasErrors('name');
     }
+
+    public function test_a_removed_employees_email_can_be_used_again(): void
+    {
+        $super = $this->admin();
+        $old = $this->admin('Sales');
+        $email = $old->email;
+
+        $this->actingAs($super)->delete(route('admin.employees.destroy', $old));
+
+        $this->actingAs($super)->put('/admin/account/email', [
+            'email' => $email, 'email_current_password' => 'password',
+        ])->assertSessionHasNoErrors();
+        $this->assertSame($email, $super->fresh()->email);
+
+        $this->actingAs($super->fresh())->post(route('admin.employees.restore', $old->id))->assertSessionHas('error');
+        $this->assertSoftDeleted($old);
+
+        $other = $this->admin('Sales');
+        $otherEmail = $other->email;
+        $this->actingAs($super->fresh())->delete(route('admin.employees.destroy', $other));
+        $this->actingAs($super->fresh())->post('/admin/employees', $this->newEmployee(['email' => $otherEmail]))->assertSessionHasNoErrors();
+        $this->assertSame(2, User::withTrashed()->where('email', 'like', $otherEmail.'%')->count());
+    }
 }

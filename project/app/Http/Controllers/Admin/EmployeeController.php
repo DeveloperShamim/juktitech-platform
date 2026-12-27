@@ -208,6 +208,8 @@ class EmployeeController extends Controller
             return back()->with('error', 'This is the only Super Admin, so it cannot be removed.');
         }
 
+        // Free the email address so it can be given to someone else; restore puts it back.
+        $employee->forceFill(['email' => $employee->originalEmail().User::REMOVED_EMAIL_MARKER.$employee->id])->save();
         $employee->delete();
         $this->endSessions($employee);
 
@@ -221,8 +223,13 @@ class EmployeeController extends Controller
         $user = User::onlyTrashed()->findOrFail($employee);
         $this->authorizeTarget($request->user(), $user);
 
+        $email = $user->originalEmail();
+        if (User::withTrashed()->where('email', $email)->whereKeyNot($user->id)->exists()) {
+            return back()->with('error', "{$email} is now used by another account, so {$user->name} can't be restored with it.");
+        }
+
         $user->restore();
-        $user->forceFill(['is_active' => false])->save();
+        $user->forceFill(['email' => $email, 'is_active' => false])->save();
 
         ActivityLog::record('employee.restore', "Restored employee {$user->name}", $user);
 
@@ -266,7 +273,7 @@ class EmployeeController extends Controller
     private function messages(): array
     {
         return [
-            'email.unique' => 'Another employee already uses this email address. If they were removed, restore them from the Removed list.',
+            'email.unique' => 'Another employee already uses this email address.',
             'role.in' => 'Choose a role from the list.',
         ];
     }

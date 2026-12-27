@@ -61,7 +61,7 @@
                                             @else
                                                 <a href="{{ route('admin.employees.show', $employee) }}" class="font-semibold text-navy-900 hover:text-brand-600">{{ $employee->name }}</a>
                                             @endif
-                                            <div class="text-xs text-muted">{{ $employee->email }}</div>
+                                            <div class="text-xs text-muted">{{ $employee->originalEmail() }}</div>
                                         </div>
                                     </div>
                                 </td>
