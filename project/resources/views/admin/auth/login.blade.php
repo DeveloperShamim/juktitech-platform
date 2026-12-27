@@ -50,7 +50,7 @@
         </div>
 
         <p class="mt-6 text-center text-sm text-muted">
-            Forgot your password? Ask a Super Admin to reset it.
+            <a href="{{ route('admin.password.request') }}" class="font-medium text-navy-900 hover:text-brand-600">Forgot your password?</a>
             <a href="{{ url('/') }}" class="mt-2 block font-medium text-navy-900 hover:text-brand-600">Back to website</a>
         </p>
     </main>
